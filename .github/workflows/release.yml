@@ -33,13 +33,15 @@ jobs:
       # trusted publishing needs npm 11.5 or later
       - run: npm install -g npm@latest
       - run: pnpm install --frozen-lockfile
-      - uses: changesets/action@v1
+      # v2 goes with the Changesets CLI v3 this package uses: it learns what was published from a file the CLI
+      # writes (CHANGESETS_OUTPUT), where v1 looked for "New tag:" lines the CLI v3 no longer prints, and so
+      # pushed no tag and wrote no release for 0.2.0
+      - uses: changesets/action@v2
         with:
-          version: pnpm version-packages
-          publish: pnpm release
-          title: Version packages
-          commit: Version packages
-          createGithubReleases: true
+          version-script: pnpm version-packages
+          publish-script: pnpm release
+          pr-title: Version packages
+          commit-message: Version packages
+          create-github-releases: true
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_CONFIG_PROVENANCE: true
