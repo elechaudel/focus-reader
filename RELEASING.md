@@ -46,7 +46,7 @@ From then on:
 - on `main`, the release workflow keeps a "Version packages" pull request up to date with the next version and its changelog;
 - merging that pull request publishes the version to npm, with provenance, without a token, tags it `vX.Y.Z` and writes its GitHub release from the changelog.
 
-Check the release workflow on its first run: that pnpm publishes through the trusted publisher, and whether npm stages the version again (then it waits for approval on npmjs.com, as 0.1.0 did).
+The workflow's first run was 0.2.0 (28 November 2026). It published through the trusted publisher, but pushed no tag and wrote no GitHub release: `changesets/action@v1` reads what was published from "New tag:" lines that the Changesets CLI v3 no longer prints. The tag `v0.2.0` and its release were made by hand, and the workflow now uses `changesets/action@v2`, which goes with the CLI v3. Check on the next release that the tag and the GitHub release come on their own.
 
 ## 5. Back in elchdl
 
