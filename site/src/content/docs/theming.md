@@ -18,6 +18,8 @@ Everything the panel draws with comes from custom properties on the element. The
 | `--fr-font-text`, `--fr-font-label`, `--fr-font-figure` | the words, the labels, the figures |
 | `--fr-texture`, `--fr-texture-opacity`, `--fr-texture-size` | an image laid over the panel once open (a grain; in place, the page's own covers it) |
 
+With Flow's Highlight setting off (`highlight="off"`), the whole text is in `--fr-ink`, its headings in `--fr-accent-text`; `--fr-muted` and `--fr-ahead` then colour no word.
+
 Set them on the element, or on anything around it:
 
 ```css

@@ -3,16 +3,18 @@
 // Two views of the same reading. Sequence shows one frame at a time on a band between two rulers, as an e-ink
 // reader would. Flow shows the whole text, as Spotify shows lyrics: the words ahead faint, the words read a step
 // darker, the frame being read in ink and underlined, the text moving up a line at a time so the line being read
-// stays at the same height. Both run on the same frames, timing, settings and controls.
+// stays at the same height (or, Highlight off, the whole text in ink and the underline alone marking the place).
+// Both run on the same frames, timing, settings and controls.
 //
 // It reads its text from the page (the element `for` names, else a <template> inside it, else its own content)
 // and shows it in a panel: the title on top, then the settings (speed, words per frame, size, alignment), the
 // reading band between two rulers, and at the bottom what has been read, what is left and how long it takes at
 // this pace. While it plays, the labels and controls fade out after a moment and come back on a move, a tap or
-// a key. It sits in the page where it is (inline) and opens to a full-window panel (`open()`), a modal dialog:
+// a key; so do the figures and the progress bar unless Progress is on, and Flow's rulers then move out to the
+// panel's edges, the text taking the room. It sits in the page where it is (inline) and opens to a full-window panel (`open()`), a modal dialog:
 // the page behind is inert, Escape closes it. On a phone it also asks for full screen and a landscape lock,
 // which Android Chrome grants and Safari on iPhone does not: there the panel covers the window and works
-// upright too.
+// upright too, and a swipe up folds Safari's bars if they show (#syncBars).
 //
 // No dependency and no framework: colours, fonts and the texture come from CSS custom properties (see STYLE), and
 // every word it shows or says from its labels (labels.ts), in English unless the page gives others.

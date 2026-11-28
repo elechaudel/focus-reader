@@ -84,4 +84,4 @@ Without JavaScript, the page reads as it is: a `modal` reader stays hidden. Its 
 </script>
 ```
 
-On a phone, opening asks for full screen and a landscape lock: Android Chrome grants both, Safari on iPhone neither, and there the panel covers the window and works upright.
+On a phone, opening asks for full screen and a landscape lock: Android Chrome grants both, Safari on iPhone neither, and there the panel covers the window and works upright. If Safari's bars show as it opens, a swipe up on the panel folds them.
