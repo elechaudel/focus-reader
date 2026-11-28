@@ -1,5 +1,17 @@
 # focus-reader
 
+## 0.2.0
+
+### Minor Changes
+
+- 9838d7e: Flow has a Highlight setting. Off, the whole text shows in the colour of the words being read, instead of the words ahead faint and the words read a step darker; the underline alone marks the place. `highlight="off"` on the element, `flow.highlight` in `defaults` and in the Astro integration's options. New labels: `highlight`, `highlightLabel`, `highlightOn`, `highlightOff`.
+- 03267f3: While it plays, the figures and the progress bar now fade with the labels, and a move, a tap or a key brings them back. In Flow the two rulers move out to the panel's edges, so the text takes the room of the settings and the figures; a pause brings them back. The panel's new Progress setting keeps the figures and the bar in sight while it plays, as before: `progress="on"` on the element, `progress` in `defaults` and in the Astro integration's options. New labels: `progressLabel`, `progressOn`, `progressOff`.
+
+### Patch Changes
+
+- 4a9f021: Safari on iPhone: opened while the browser's bars show, the panel lets a swipe up scroll the page behind, which folds them, then locks as before. Closing puts the page back where it was. New label: `barsHint`.
+- 1e7565c: The package has a site, focus-reader.elchdl.com: a landing page, the documentation and a playground. The README is shorter and links to it, and `homepage` points there.
+
 ## 0.1.0
 
 ### Minor Changes
