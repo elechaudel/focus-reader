@@ -61,6 +61,8 @@ import FocusReader from 'focus-reader/astro/FocusReader.astro';
 - [Text functions](https://focus-reader.elchdl.com/docs/text-functions/): `focus-reader/text`
 - [Performance](https://focus-reader.elchdl.com/docs/performance/)
 
+For a language model: [llms.txt](https://focus-reader.elchdl.com/llms.txt) lists these pages as Markdown, and [llms-full.txt](https://focus-reader.elchdl.com/llms-full.txt) holds them all in one file.
+
 ## Development
 
 ```sh
