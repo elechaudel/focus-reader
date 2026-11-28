@@ -161,9 +161,23 @@ const URL = 'elchdl.com/lab/focus-reader';
     const place = (p: { x: number; y: number }) => {
       pointer.style.translate = `${Math.round(p.x)}px ${Math.round(p.y)}px`;
     };
+    /**
+     * The pointer on its way over the open reader (0.9 s, its transition): the panel is told of a mouse moving,
+     * as a real one would tell it, so its controls come back, and fade two seconds after the pointer stops.
+     */
+    const stir = (id: number) => {
+      const until = performance.now() + 900;
+      const tick = () => {
+        if (id !== run || !sheet.hasAttribute('data-open')) return;
+        inShadow('.fr')?.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', bubbles: true }));
+        if (performance.now() < until) setTimeout(tick, 120);
+      };
+      tick();
+    };
     const press = async (el: Element | null, id: number) => {
       if (!el) return;
       place(centre(el));
+      if (el.getRootNode() === reader.shadowRoot) stir(id);
       await wait(900, id);
       pointer.classList.add('down');
       await wait(160, id);
@@ -204,6 +218,7 @@ const URL = 'elchdl.com/lab/focus-reader';
       reader.setAttribute('view', 'flow');
       reader.play();
       place(rest());
+      stir(id);
       await wait(9000, id);
       reader.pause();
       await wait(500, id);
