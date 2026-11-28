@@ -1,5 +1,11 @@
 # focus-reader
 
+## 0.3.0
+
+### Minor Changes
+
+- cf56b13: `words="paragraph"` starts a reader in Flow a paragraph at a time, which only the panel's Words setting could reach before. A site sets it for all its readers with `"flow": {"words": "paragraph"}` in `defaults`, or `flow: { words: 'paragraph' }` in the Astro integration.
+
 ## 0.2.0
 
 ### Minor Changes
