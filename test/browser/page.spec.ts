@@ -110,6 +110,15 @@ test.describe('attributes', () => {
     expect([s.view, s.wpm, s.words]).toEqual(['Sequence', '150', '1']);
   });
 
+  test('underline="on" and highlight="on" write over a site\'s defaults', async ({ page }) => {
+    const has = (c: string) => page.evaluate((c) => document.querySelector('focus-reader')!.shadowRoot!.querySelector('.fr')!.classList.contains(c), c);
+    const json = encodeURIComponent(JSON.stringify({ view: 'flow', flow: { underline: false, highlight: false } }));
+    await load(page, `defaults=${json}`);
+    expect([await has('no-underline'), await has('no-highlight')]).toEqual([true, true]);
+    await load(page, `underline=on&highlight=on&defaults=${json}`);
+    expect([await has('no-underline'), await has('no-highlight')]).toEqual([false, false]);
+  });
+
   test('progress="on", or `progress` in defaults, keeps the figures and the bar while it plays', async ({ page }) => {
     const off = () => page.evaluate(() => document.querySelector('focus-reader')!.shadowRoot!.querySelector('.fr')!.classList.contains('no-progress'));
     await load(page);

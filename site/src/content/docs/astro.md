@@ -70,7 +70,9 @@ Around an article, it reads the article, which stays in the page as it is. It ad
 | `heading`, `name` | The title at the top of the panel, and the label before it. |
 | `button` | The opening button's text; by default the `open` label. `button={false}` for none, to open it from a script with `open()`. |
 | `inline` | The reader sits in the page, filling its box, instead of opening over it. |
-| `view`, `lang`, `persist` | Over the integration's, for this reader. |
+| `view`, `wpm`, `words`, `size`, `align` | The settings it opens with, over the integration's, for this reader: the view, and that view's pace. `words="paragraph"` with `view="flow"` opens it a paragraph at a time. |
+| `underline`, `highlight`, `progress` | `true` or `false`, over the integration's, for this reader. |
+| `lang`, `persist` | Over the integration's, for this reader. |
 | `id`, `class` | The reader's own; by default an id of its own. |
 
 An `inline` reader takes the size the page gives it. As it comes from another component, the page styles it globally:

@@ -1,5 +1,6 @@
 ---
-// Two readers on one page: one around an article, opened from its button; one in the page, reading a template.
+// Three readers on one page: one around an article, opened from its button; one in the page, reading a template;
+// one with no button and settings of its own, over the integration's.
 import FocusReader from '../../../../astro/FocusReader.astro';
 ---
 
@@ -27,6 +28,7 @@ import FocusReader from '../../../../astro/FocusReader.astro';
       <div class="tile">
         <FocusReader for="other" heading="In place" inline />
       </div>
+      <FocusReader for="other" heading="Own settings" button={false} view="flow" words="paragraph" underline={false} highlight={false} progress persist={false} />
     </main>
   </body>
 </html>
