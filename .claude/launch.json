@@ -4,8 +4,43 @@
     {
       "name": "site",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["exec", "astro", "dev", "--root", "site", "--port", "4321"],
+      "runtimeArgs": [
+        "exec",
+        "astro",
+        "dev",
+        "--root",
+        "site",
+        "--port",
+        "4321"
+      ],
       "port": 4321
+    },
+    {
+      "name": "site-preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "exec",
+        "astro",
+        "preview",
+        "--root",
+        "site",
+        "--port",
+        "4322"
+      ],
+      "port": 4322
+    },
+    {
+      "name": "fixtures",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "exec",
+        "vite",
+        "--port",
+        "4179",
+        "--strictPort",
+        "--host"
+      ],
+      "port": 4179
     }
   ]
 }

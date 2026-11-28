@@ -26,6 +26,13 @@ A reader with only plain text inside it reads that text: a blank line separates 
 | `view` | `sequence`, `flow` | The view it starts in. Sequence, the default, shows one frame at a time on a band. Flow shows the whole text with the frame being read marked, moving up a line at a time. The attribute reflects the view shown, and changing it switches. |
 | `align` | `left`, `center`, `pivot` | In Sequence, where the words line up: on a marker at the left, in the centre like subtitles, or on the recognition point of the word as Spritz does. |
 | `underline` | `off` | In Flow, the words being read only in ink, without the accent's underline. A setting of the panel too. |
+| `highlight` | `off` | In Flow, the whole text in the colour of the words being read, instead of the words ahead faint and the words read a step darker. The underline alone then marks the place. A setting of the panel too. |
+
+## While it plays
+
+| Attribute | Values | |
+|---|---|---|
+| `progress` | `on`, `off` | `on` keeps the figures and the progress bar in sight while it plays. Without it they fade with the labels, and in Flow the text takes their room. A setting of the panel too. `off` is the default, to write over a site's `defaults`. |
 
 In Flow, the panel's Words setting goes on past six to ¶: a whole paragraph at a time, with a pace line in the margin and a pace of its own (250 wpm).
 
@@ -57,12 +64,12 @@ These three set the pace of the view the reader starts in. Each view keeps its o
 ```html
 <focus-reader
   for="article-body"
-  defaults='{"view": "flow", "sequence": {"wpm": 200, "words": 1, "size": "m", "align": "left"}, "flow": {"wpm": 300, "words": 6, "size": "m", "underline": true}, "paragraph": {"wpm": 250}}'
+  defaults='{"view": "flow", "progress": false, "sequence": {"wpm": 200, "words": 1, "size": "m", "align": "left"}, "flow": {"wpm": 300, "words": 6, "size": "m", "underline": true, "highlight": true}, "paragraph": {"wpm": 250}}'
 ></focus-reader>
 ```
 
 Every part of `defaults` is optional. Three things can set where a reader starts, and the later one wins:
 
 1. `defaults`, the site's;
-2. `view`, `align`, `underline`, `wpm`, `words` and `size`, this reader's, for the view it starts in;
+2. `view`, `align`, `underline`, `highlight`, `progress`, `wpm`, `words` and `size`, this reader's, for the view it starts in;
 3. what `persist` kept, the person's own.

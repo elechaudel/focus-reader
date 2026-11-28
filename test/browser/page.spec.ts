@@ -100,13 +100,27 @@ test.describe('attributes', () => {
   });
 
   test('view="flow" with wpm and words sets Flow\'s pace; Sequence keeps its own', async ({ page }) => {
-    await load(page, 'view=flow&wpm=400&words=4&underline=off');
+    await load(page, 'view=flow&wpm=400&words=4&underline=off&highlight=off');
     let s = await state(page);
     expect([s.view, s.wpm, s.words]).toEqual(['Flow', '400', '4']);
+    expect(await page.evaluate(() => document.querySelector('focus-reader')!.shadowRoot!.querySelector('.fr')!.classList.contains('no-highlight'))).toBe(true);
     expect(await page.evaluate(() => document.querySelector('focus-reader')!.shadowRoot!.querySelector('.fr')!.classList.contains('no-underline'))).toBe(true);
     await act(page, 'view');
     s = await state(page);
     expect([s.view, s.wpm, s.words]).toEqual(['Sequence', '150', '1']);
+  });
+
+  test('progress="on", or `progress` in defaults, keeps the figures and the bar while it plays', async ({ page }) => {
+    const off = () => page.evaluate(() => document.querySelector('focus-reader')!.shadowRoot!.querySelector('.fr')!.classList.contains('no-progress'));
+    await load(page);
+    expect(await off()).toBe(true);
+    await load(page, 'progress=on');
+    expect(await off()).toBe(false);
+    await load(page, `defaults=${encodeURIComponent(JSON.stringify({ progress: true }))}`);
+    expect(await off()).toBe(false);
+    // the attribute over the site's defaults
+    await load(page, `progress=off&defaults=${encodeURIComponent(JSON.stringify({ progress: true }))}`);
+    expect(await off()).toBe(true);
   });
 
   test('defaults, as JSON: each view\'s pace, the alignment, the underline; the attributes over it', async ({ page }) => {
@@ -343,7 +357,9 @@ test.describe('persist', () => {
       view: 'flow',
       align: 'center',
       underline: true,
+      highlight: true,
       para: true,
+      progress: false,
       paces: {
         sequence: { wpm: 175, words: 1, size: 'm' },
         flow: { wpm: 300, words: 6, size: 'm' },

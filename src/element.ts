@@ -3,16 +3,18 @@
 // Two views of the same reading. Sequence shows one frame at a time on a band between two rulers, as an e-ink
 // reader would. Flow shows the whole text, as Spotify shows lyrics: the words ahead faint, the words read a step
 // darker, the frame being read in ink and underlined, the text moving up a line at a time so the line being read
-// stays at the same height. Both run on the same frames, timing, settings and controls.
+// stays at the same height (or, Highlight off, the whole text in ink and the underline alone marking the place).
+// Both run on the same frames, timing, settings and controls.
 //
 // It reads its text from the page (the element `for` names, else a <template> inside it, else its own content)
 // and shows it in a panel: the title on top, then the settings (speed, words per frame, size, alignment), the
 // reading band between two rulers, and at the bottom what has been read, what is left and how long it takes at
 // this pace. While it plays, the labels and controls fade out after a moment and come back on a move, a tap or
-// a key. It sits in the page where it is (inline) and opens to a full-window panel (`open()`), a modal dialog:
+// a key; so do the figures and the progress bar unless Progress is on, and Flow's rulers then move out to the
+// panel's edges, the text taking the room. It sits in the page where it is (inline) and opens to a full-window panel (`open()`), a modal dialog:
 // the page behind is inert, Escape closes it. On a phone it also asks for full screen and a landscape lock,
 // which Android Chrome grants and Safari on iPhone does not: there the panel covers the window and works
-// upright too.
+// upright too, and a swipe up folds Safari's bars if they show (#syncBars).
 //
 // No dependency and no framework: colours, fonts and the texture come from CSS custom properties (see STYLE), and
 // every word it shows or says from its labels (labels.ts), in English unless the page gives others.
@@ -146,6 +148,8 @@ dialog .fr::after {
 .quiet { cursor: none; }
 
 /* top: the name and the title, then the settings */
+/* top and bottom lie over the middle, on paper: Flow's window grows under them while it plays (.wide) */
+.top, .bottom { position: relative; z-index: 1; background: var(--fr-paper); transition: opacity 0.35s ease; }
 .top { padding: var(--fr-pad) var(--fr-pad) 0; display: grid; gap: 10px; }
 .bar { display: flex; align-items: center; gap: 16px; min-width: 0; }
 .name { display: flex; align-items: center; gap: 8px; color: var(--fr-ink); flex: none; }
@@ -181,6 +185,15 @@ dialog .band, .engaged .band, dialog .flow, .engaged .flow { touch-action: none;
 /* open on a phone: nothing in the panel scrolls, so Safari never brings its bars back */
 dialog, dialog .fr { overscroll-behavior: none; touch-action: none; }
 dialog button, dialog .seek { touch-action: manipulation; }
+/* …unless its bars were showing when it opened (Safari on iPhone, which has no full screen for a page): then a
+   swipe up is left to scroll the page behind, the only thing that folds them, and it locks once they are gone */
+dialog.bars, dialog.bars .fr { overscroll-behavior: auto; touch-action: pan-y; }
+dialog.bars .band, dialog.bars .flow { touch-action: pan-y; }
+.bars-keys { display: none; }
+dialog.bars .touch-keys { display: none; }
+dialog.bars .bars-keys { display: inline; }
+/* the window's height with the browser's bars folded, to tell whether they show (#barsShowing) */
+.lvh { position: fixed; top: 0; left: 0; width: 0; height: 100lvh; visibility: hidden; pointer-events: none; }
 .band:focus-visible .stage { outline: 1px dotted var(--fr-ink); outline-offset: -1px; }
 .playing .band:focus-visible .stage { outline: none; }
 .ruler {
@@ -243,6 +256,9 @@ dialog button, dialog .seek { touch-action: manipulation; }
 .playing .play { background: var(--fr-ink); color: var(--fr-on-ink); }
 .playing .play::before { background: var(--fr-accent); border-color: var(--fr-accent); }
 .playing .play:hover { color: var(--fr-on-ink); }
+/* Progress off (the default): the figures and the bar fade with the labels while it plays */
+.no-progress .figure, .no-progress .progress { transition: opacity 0.35s ease; }
+.no-progress.quiet .figure, .no-progress.quiet .progress { opacity: 0; pointer-events: none; }
 .keys { color: var(--fr-muted); }
 .keys b { font-weight: inherit; color: var(--fr-ink); }
 .touch-keys { display: none; }
@@ -270,18 +286,34 @@ dialog button, dialog .seek { touch-action: manipulation; }
   .flow { padding: 4px 0; }
 }
 /* Flow: the whole text between the rulers, moving up a line at a time */
-.flow { display: none; grid-row: 1 / -1; min-height: 0; outline: none; touch-action: manipulation; user-select: none; -webkit-user-select: none; padding: 16px 0; }
+.flow { display: none; min-height: 0; outline: none; touch-action: manipulation; user-select: none; -webkit-user-select: none; padding: 16px 0; }
 [data-view='flow'] .band, [data-view='flow'] .below, [data-view='flow'] .align-setting { display: none; }
-/* Underline is Flow's own setting */
-.fr:not([data-view='flow']) .underline-setting { display: none; }
+/* Underline and Highlight are Flow's own settings */
+.fr:not([data-view='flow']) .underline-setting, .fr:not([data-view='flow']) .highlight-setting { display: none; }
 .no-underline .text .under { display: none; }
 /* Flow a paragraph at a time: the paragraph in ink, no underline, and the pace line where the marker was */
 .para .text .under, .para .underline-setting, .para .window .mark { display: none; }
 /* a paragraph moves further than a line: a little longer */
-.para .text { --move: 0.6s; }
+.para .flow { --move: 0.6s; }
 .text .pace { position: absolute; left: -26px; width: 3px; background: var(--fr-rule); pointer-events: none; }
 .text .pace > span { position: absolute; inset: 0; background: var(--fr-accent); transform-origin: 50% 0; transform: scaleY(0); }
-[data-view='flow'] .flow { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+/* out of the middle's rows, so its rulers can move: while it plays with Progress off, up to the panel's edges,
+   over the room the settings and the figures leave (--grow-*: how far, measured in #layout); back on a pause.
+   The text moves with the same curve (.text), so the line being read glides to its new place. */
+[data-view='flow'] .flow {
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  position: absolute; left: var(--fr-pad); right: var(--fr-pad); top: 0; bottom: 0;
+  transition: top var(--move, 0.35s) cubic-bezier(0.65, 0, 0.35, 1), bottom var(--move, 0.35s) cubic-bezier(0.65, 0, 0.35, 1);
+}
+.wide .flow { top: calc(-1 * var(--grow-top, 0px)); bottom: calc(-1 * var(--grow-bottom, 0px)); }
+/* …and a move brings the labels back over the text, on their paper, without moving it */
+.wide.quiet .top, .wide.quiet .bottom { opacity: 0; pointer-events: none; }
+.wide .top::after, .wide .bottom::before {
+  content: ''; position: absolute; left: 0; right: 0; height: 28px; pointer-events: none;
+  --clear: color-mix(in srgb, var(--fr-paper) 0%, transparent);
+}
+.wide .top::after { top: 100%; background: linear-gradient(var(--fr-paper), var(--clear)); }
+.wide .bottom::before { bottom: 100%; background: linear-gradient(var(--clear), var(--fr-paper)); }
 .flow:focus-visible .window { outline: 1px dotted var(--fr-ink); outline-offset: -1px; }
 .playing .flow:focus-visible .window { outline: none; }
 /* on a touch screen the reading area takes the focus when it opens, not from a keyboard: no ring */
@@ -289,7 +321,7 @@ dialog button, dialog .seek { touch-action: manipulation; }
   .band:focus-visible .stage, .flow:focus-visible .window { outline: none; }
 }
 .window { position: relative; overflow: hidden; }
-.window .mark { left: var(--marker); width: 9px; height: 9px; margin-left: -28px; background: var(--fr-accent); }
+.window .mark { left: var(--marker); width: 9px; height: 9px; margin-left: -28px; background: var(--fr-accent); transition: top var(--move, 0.35s) cubic-bezier(0.65, 0, 0.35, 1); }
 .window .mark::after { display: none; }
 .text {
   position: absolute; left: var(--marker); right: 8px; top: 0; max-width: 24em;
@@ -304,10 +336,13 @@ dialog button, dialog .seek { touch-action: manipulation; }
 /* the frame's underline: one bar per line, from its first word to its last, spaces included */
 .text .under { position: absolute; height: 0.1em; background: var(--fr-accent); pointer-events: none; }
 .text .h .w.read, .text .h .w.now { color: var(--fr-accent-text); }
+/* Highlight off: the whole text in the colour of the words being read; the underline alone marks the place */
+.no-highlight .text .w { color: var(--fr-ink); }
+.no-highlight .text .h .w { color: var(--fr-accent-text); }
 
 @media (prefers-reduced-motion: reduce) {
-  .text, .text .w { transition: none; }
-  .fade { transition: none; }
+  .text, .text .w, [data-view='flow'] .flow, .window .mark { transition: none; }
+  .fade, .top, .bottom, .no-progress .figure, .no-progress .progress { transition: none; }
   .ghost.on { animation: none; }
 }
 `;
@@ -341,6 +376,10 @@ const HTML = `
         <button type="button" class="align" data-act="align"></button></span>
       <span class="setting underline-setting"><span data-l="underline"></span>
         <button type="button" class="align" data-act="underline" data-l-label="underlineLabel"></button></span>
+      <span class="setting highlight-setting"><span data-l="highlight"></span>
+        <button type="button" class="align" data-act="highlight" data-l-label="highlightLabel"></button></span>
+      <span class="setting"><span data-l="progress"></span>
+        <button type="button" class="align" data-act="progress" data-l-label="progressLabel"></button></span>
     </div>
   </div>
   <div class="middle">
@@ -368,12 +407,13 @@ const HTML = `
     <div class="progress"><input class="seek" type="range" min="0" step="1" data-seek data-l-label="position" /><span class="fill"></span></div>
     <div class="foot fade">
       <button type="button" class="label play" data-act="play" aria-pressed="false"><span data-state></span></button>
-      <span class="label keys"><span class="desk-keys" data-keys></span><span class="touch-keys" data-l="touchKeys"></span></span>
+      <span class="label keys"><span class="desk-keys" data-keys></span><span class="touch-keys" data-l="touchKeys"></span><span class="bars-keys" data-l="barsHint"></span></span>
     </div>
   </div>
   <p class="vh" aria-live="polite" data-live></p>
 </div></div>
 <dialog data-dialog></dialog>
+<span class="lvh" data-lvh aria-hidden="true"></span>
 `;
 
 interface Settings {
@@ -384,8 +424,12 @@ interface Settings {
   view: View;
   /** Flow: the frame being read underlined, or only in ink */
   underline: boolean;
+  /** Flow: the words ahead faint and the words read a step darker, or the whole text in ink */
+  highlight: boolean;
   /** Flow: a whole paragraph at a time, past six words */
   para: boolean;
+  /** the figures and the progress bar stay while it plays, or fade with the labels (and Flow's window grows) */
+  progress: boolean;
 }
 
 /**
@@ -393,6 +437,9 @@ interface Settings {
  * - `for`: id of the element whose text it reads; without it, a <template> inside it, else its own content.
  * - `heading`: the title shown at the top. `name`: the label before it (default "Focus reader").
  * - `wpm`, `words` (1–6), `size` (s, m, l, xl), `align` (left, center, pivot): where it starts.
+ * - `underline="off"`, `highlight="off"`: Flow without the frame's underline, or with the whole text in ink.
+ * - `progress="on"`: the figures and the progress bar stay while it plays; without it they fade with the labels,
+ *   and Flow's window grows over their room.
  * - `modal`: shown only once opened, for a page that opens it from a button of its own.
  * - `persist`: remember the settings in this browser.
  * - `labels`: the words it shows and says, as JSON (or the `labels` property), over the English defaults.
@@ -452,7 +499,7 @@ export class FocusReader extends HTMLElement {
   #ms: number[] = [];
   #after: number[] = [];
   #i = 0;
-  #s: Settings = { ...PACES.sequence, align: 'left', view: 'sequence', underline: true, para: false };
+  #s: Settings = { ...PACES.sequence, align: 'left', view: 'sequence', underline: true, highlight: true, para: false, progress: false };
   /** each view's own pace, the one shown included (kept in step by #set) */
   #paces: Record<PaceKey, Pace> = { sequence: { ...PACES.sequence }, flow: { ...PACES.flow }, paragraph: { ...PACES.paragraph } };
   /** how long the frame on screen has shown, ms, before the last pause: Play goes on from there */
@@ -481,6 +528,18 @@ export class FocusReader extends HTMLElement {
   /** a touch drag on the band */
   #drag: { x: number; y: number; lx: number; ly: number; moved: boolean; t: number; v: number } | null = null;
   #fullscreen = false;
+  /**
+   * Open with the browser's bars showing and no full screen to ask for: swipes are left to the page until the
+   * bars fold. Where the page stood when it opened, the room added under it to scroll, and whether it gave up.
+   */
+  #bars = false;
+  #pageY = 0;
+  #spacer: HTMLElement | null = null;
+  #barsGaveUp = false;
+  /** Flow's window is grown (playing, Progress off); how far up and down it grows, and its own padding, px */
+  #wide = false;
+  #grow: [number, number] = [0, 0];
+  #flowPad = 0;
   #ro?: ResizeObserver;
 
   constructor() {
@@ -511,6 +570,9 @@ export class FocusReader extends HTMLElement {
     if (VIEWS.includes(a('view') as View)) s.view = a('view') as View;
     if (ALIGNS.includes(a('align') as Align)) s.align = a('align') as Align;
     if (a('underline') === 'off') s.underline = false;
+    if (a('highlight') === 'off') s.highlight = false;
+    if (a('progress') === 'on') s.progress = true;
+    else if (a('progress') === 'off') s.progress = false;
     const pace = this.#paces[s.view];
     pace.wpm = clampWpm(Number(a('wpm')) || pace.wpm);
     pace.words = clampWords(Number(a('words')) || pace.words);
@@ -610,6 +672,12 @@ export class FocusReader extends HTMLElement {
         })
         .catch(() => {});
     }
+    this.#pageY = window.scrollY;
+    this.#barsGaveUp = false;
+    this.#syncBars();
+    window.addEventListener('resize', this.#syncBars);
+    window.visualViewport?.addEventListener('resize', this.#syncBars);
+    window.addEventListener('scroll', this.#syncBars, { passive: true });
     this.#engage(true);
     this.#labels();
     this.#layout();
@@ -634,11 +702,56 @@ export class FocusReader extends HTMLElement {
     this.#dialog.close();
     this.removeAttribute('open');
     document.documentElement.style.removeProperty('overflow');
+    window.removeEventListener('resize', this.#syncBars);
+    window.visualViewport?.removeEventListener('resize', this.#syncBars);
+    window.removeEventListener('scroll', this.#syncBars);
+    this.#bars = false;
+    this.#dialog.classList.remove('bars');
+    // the page back where it was before a swipe scrolled it to fold the bars
+    if (this.#spacer || this.#barsGaveUp || window.scrollY !== this.#pageY) {
+      this.#spacer?.remove();
+      this.#spacer = null;
+      window.scrollTo(0, this.#pageY);
+    }
     this.#labels();
     this.#layout();
     (this.#lastFocus as HTMLElement | null)?.focus?.();
     this.dispatchEvent(new CustomEvent('focusreaderclose', { bubbles: true }));
   }
+
+  /**
+   * Whether the browser's bars take room they could give back: on a touch screen with no full screen for a page
+   * (Safari on iPhone), the window is shorter than it is with the bars folded.
+   */
+  #barsShowing() {
+    if (!coarse() || (document.fullscreenEnabled && !!this.#fr.requestFullscreen)) return false;
+    const large = this.#q('[data-lvh]').offsetHeight;
+    return large > 0 && large - window.innerHeight > 24;
+  }
+
+  /**
+   * Open, the bars showing: no script can fold them, only a scroll of the page by hand. So the page behind is
+   * left to scroll, with room under it if it has none, and a swipe up on the panel scrolls it; once the bars
+   * are gone the panel locks as it does otherwise, and nothing brings them back. Back to it if they come back
+   * (a tap at the top of the screen). If the page has scrolled a good way and they still show, it gives up.
+   */
+  #syncBars = () => {
+    if (!this.#dialog.open) return;
+    if (this.#bars && Math.abs(window.scrollY - this.#pageY) > 400) this.#barsGaveUp = true;
+    const on = !this.#barsGaveUp && this.#barsShowing();
+    if (on === this.#bars) return;
+    this.#bars = on;
+    this.#dialog.classList.toggle('bars', on);
+    const root = document.documentElement;
+    if (!on) return void root.style.setProperty('overflow', 'hidden');
+    root.style.removeProperty('overflow');
+    if (!this.#spacer && root.scrollHeight - window.innerHeight - window.scrollY < 480) {
+      this.#spacer = document.createElement('div');
+      this.#spacer.setAttribute('aria-hidden', 'true');
+      this.#spacer.style.height = '480px';
+      document.body.append(this.#spacer);
+    }
+  };
 
   play() {
     if (this.#playing || !this.#frames.length) return;
@@ -651,6 +764,7 @@ export class FocusReader extends HTMLElement {
     this.#started = true;
     this.#fr.classList.add('playing');
     this.#say(this.#t('playing', { wpm: this.#n(this.#s.wpm) }));
+    this.#widen();
     this.#show(false);
     this.#schedule();
     this.#wake(QUIET_AFTER_PLAY);
@@ -664,6 +778,7 @@ export class FocusReader extends HTMLElement {
     this.#fr.classList.remove('playing');
     const f = this.#frames[this.#i];
     this.#say(this.#t('paused', { word: this.#n(f ? f.end : 0), total: this.#n(this.#doc.words.length) }));
+    this.#widen();
     this.#show(false);
     this.#wake();
   }
@@ -728,7 +843,7 @@ export class FocusReader extends HTMLElement {
 
   /**
    * The `defaults` attribute, as JSON: where each view starts, as a site sets it for all its readers (the Astro
-   * integration writes it). `{ view, sequence: { wpm, words, size, align }, flow: { wpm, words, size, underline },
+   * integration writes it). `{ view, progress, sequence: { wpm, words, size, align }, flow: { wpm, words, size, underline, highlight },
    * paragraph: { wpm, size } }`, every part optional; anything else is ignored.
    */
   #defaults() {
@@ -744,8 +859,9 @@ export class FocusReader extends HTMLElement {
     if (!d || typeof d !== 'object') return;
     const s = this.#s;
     if (VIEWS.includes(d.view as View)) s.view = d.view as View;
+    if (typeof d.progress === 'boolean') s.progress = d.progress;
     for (const key of [...VIEWS, 'paragraph'] as PaceKey[]) {
-      const p = d[key] as Partial<Pace & { align: Align; underline: boolean }> | undefined;
+      const p = d[key] as Partial<Pace & { align: Align; underline: boolean; highlight: boolean }> | undefined;
       if (!p || typeof p !== 'object') continue;
       const pace = this.#paces[key];
       if (typeof p.wpm === 'number') pace.wpm = clampWpm(p.wpm);
@@ -753,6 +869,7 @@ export class FocusReader extends HTMLElement {
       if (SIZES.includes(p.size as Size)) pace.size = p.size as Size;
       if (key === 'sequence' && ALIGNS.includes(p.align as Align)) s.align = p.align as Align;
       if (key === 'flow' && typeof p.underline === 'boolean') s.underline = p.underline;
+      if (key === 'flow' && typeof p.highlight === 'boolean') s.highlight = p.highlight;
     }
   }
 
@@ -839,6 +956,7 @@ export class FocusReader extends HTMLElement {
         this.#done = true;
         this.#fr.classList.remove('playing');
         this.#say(this.#l.end);
+        this.#widen();
         this.#show(false);
         this.#wake();
         return;
@@ -885,17 +1003,46 @@ export class FocusReader extends HTMLElement {
     this.#fr.dataset.view = this.#s.view;
     this.#fr.classList.toggle('no-underline', !this.#s.underline);
     this.#fr.classList.toggle('para', this.#byBlock());
+    this.#fr.classList.toggle('no-highlight', !this.#s.highlight);
+    this.#fr.classList.toggle('no-progress', !this.#s.progress);
     this.#fit();
     this.#fr.style.setProperty('--marker', `${MARKER[this.#s.view === 'flow' ? 'left' : this.#s.align] * 100}%`);
     if (this.#s.view === 'flow') {
       const [base, share] = FLOW_SIZE[this.#s.size];
       const cs = getComputedStyle(this.#text);
       const leading = parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) || 1.22;
-      const fit = Math.floor(this.#text.parentElement!.clientHeight / (leading * FLOW_LINES));
+      // how far the window grows while it plays with Progress off: each ruler to the panel's edge, less its padding
+      const top = this.#q('.top');
+      const pad = parseFloat(getComputedStyle(top).paddingTop) || 0;
+      this.#flowPad = parseFloat(getComputedStyle(this.#flow).paddingTop) || 0;
+      this.#grow = [top.offsetHeight, this.#q('.bottom').offsetHeight].map((h) => Math.max(0, h - pad + this.#flowPad)) as [number, number];
+      this.#flow.style.setProperty('--grow-top', `${this.#grow[0]}px`);
+      this.#flow.style.setProperty('--grow-bottom', `${this.#grow[1]}px`);
+      // the size from the window as it is paused, so it is the same playing
+      const fit = Math.floor(this.#windowHeight(false) / (leading * FLOW_LINES));
       this.#fr.style.setProperty('--flow-size', `${Math.max(12, Math.min(Math.round(base + share * w), fit))}px`);
       this.#flowTop = -1;
     } else this.#fitContext();
+    this.#widen();
     this.#show(false);
+  }
+
+  /** Flow's window grows while it plays with Progress off, and comes back on a pause or at the end. */
+  #widen() {
+    const wide = this.#s.view === 'flow' && this.#playing && !this.#s.progress;
+    if (wide === this.#wide) return;
+    this.#wide = wide;
+    this.#fr.classList.toggle('wide', wide);
+  }
+
+  /**
+   * The height of Flow's window, once it has finished growing or coming back: computed, as measuring it on the
+   * way (a transition) gives where it is, not where it goes.
+   */
+  #windowHeight(wide = this.#wide) {
+    const rulers = 2 * (this.#flow.querySelector<HTMLElement>('.ruler')?.offsetHeight ?? 12);
+    const h = this.#middle.clientHeight - 2 * this.#flowPad - rulers;
+    return Math.max(0, wide ? h + this.#grow[0] + this.#grow[1] : h);
   }
 
 
@@ -1036,7 +1183,7 @@ export class FocusReader extends HTMLElement {
 
   /** How far down the window the line being read rests. */
   #anchor() {
-    return Math.round(this.#text.parentElement!.clientHeight * (this.#byBlock() ? FLOW_ANCHOR_PARA : FLOW_ANCHOR));
+    return Math.round(this.#windowHeight() * (this.#byBlock() ? FLOW_ANCHOR_PARA : FLOW_ANCHOR));
   }
 
   /** A new frame on screen (or the same one from the top): no time shown yet, from now. */
@@ -1057,7 +1204,7 @@ export class FocusReader extends HTMLElement {
     const last = this.#wordEls[f.end - 1];
     const top = first.offsetTop;
     const y = anchor - (top + (last.offsetTop + last.offsetHeight - top) / 2);
-    return Math.round(Math.max(y, this.#text.parentElement!.clientHeight * PARA_TOP - top));
+    return Math.round(Math.max(y, this.#windowHeight() * PARA_TOP - top));
   }
 
   /** How long the frame on screen has shown so far, ms. */
@@ -1109,7 +1256,6 @@ export class FocusReader extends HTMLElement {
 
     const first = els[f.start];
     const anchor = this.#anchor();
-    this.#q('.window .mark').style.top = `${anchor - 4}px`;
     const top = first.offsetTop;
     // reading on (the frame next to the one before, either way) always moves smoothly, however far: a paragraph
     // is often more than three lines; a jump (a new text, a resize, a seek far away) moves at once
@@ -1123,6 +1269,10 @@ export class FocusReader extends HTMLElement {
     const far = this.#flowTop < 0 || (!next && Math.abs(top - this.#flowTop) > first.offsetHeight * 3);
     this.#flowTop = top;
     this.#flowBase = this.#baseFor(this.#i);
+    // the marker follows the anchor as the window grows, and jumps with the text
+    const mark = this.#q('.window .mark');
+    mark.style.transition = far ? 'none' : '';
+    mark.style.top = `${anchor - 4}px`;
     this.#flowAt(far);
     this.#paceLine();
   }
@@ -1356,6 +1506,10 @@ export class FocusReader extends HTMLElement {
     q('[data-act="view"]').setAttribute('aria-label', this.#t('viewLabel', { view: this.#l[s.view] }));
     q('[data-act="underline"]').textContent = s.underline ? this.#l.on : this.#l.off;
     q('[data-act="underline"]').setAttribute('aria-pressed', String(s.underline));
+    q('[data-act="highlight"]').textContent = s.highlight ? this.#l.on : this.#l.off;
+    q('[data-act="highlight"]').setAttribute('aria-pressed', String(s.highlight));
+    q('[data-act="progress"]').textContent = s.progress ? this.#l.on : this.#l.off;
+    q('[data-act="progress"]').setAttribute('aria-pressed', String(s.progress));
     q('[data-act="size-"]').disabled = this.#effSize === 's';
     q('[data-act="size+"]').disabled = this.#effSize === 'xl';
   }
@@ -1425,6 +1579,10 @@ export class FocusReader extends HTMLElement {
       }
       case 'underline':
         return this.#set({ underline: !s.underline }, s.underline ? this.#l.underlineOff : this.#l.underlineOn);
+      case 'highlight':
+        return this.#set({ highlight: !s.highlight }, s.highlight ? this.#l.highlightOff : this.#l.highlightOn);
+      case 'progress':
+        return this.#set({ progress: !s.progress }, s.progress ? this.#l.progressOff : this.#l.progressOn);
       case 'align': {
         const align = ALIGNS[(ALIGNS.indexOf(s.align) + 1) % ALIGNS.length];
         return this.#set({ align }, this.#t('alignSaid', { align: this.#l[ALIGN_LABEL[align]].toLocaleLowerCase(this.#lang()) }));
@@ -1435,7 +1593,7 @@ export class FocusReader extends HTMLElement {
   #store() {
     if (!this.hasAttribute('persist')) return;
     try {
-      localStorage.setItem(STORE, JSON.stringify({ view: this.#s.view, align: this.#s.align, underline: this.#s.underline, para: this.#s.para, paces: this.#paces }));
+      localStorage.setItem(STORE, JSON.stringify({ view: this.#s.view, align: this.#s.align, underline: this.#s.underline, highlight: this.#s.highlight, para: this.#s.para, progress: this.#s.progress, paces: this.#paces }));
     } catch {
       /* private mode: nothing kept */
     }
@@ -1447,7 +1605,9 @@ export class FocusReader extends HTMLElement {
       const v = JSON.parse(localStorage.getItem(STORE) ?? '{}');
       if (ALIGNS.includes(v.align)) this.#s.align = v.align;
       if (typeof v.underline === 'boolean') this.#s.underline = v.underline;
+      if (typeof v.highlight === 'boolean') this.#s.highlight = v.highlight;
       if (typeof v.para === 'boolean') this.#s.para = v.para;
+      if (typeof v.progress === 'boolean') this.#s.progress = v.progress;
       if (VIEWS.includes(v.view)) this.#s.view = v.view;
       for (const view of [...VIEWS, 'paragraph'] as PaceKey[]) {
         const p = v.paces?.[view];
@@ -1489,7 +1649,7 @@ export class FocusReader extends HTMLElement {
     this.#dialog.addEventListener(
       'touchmove',
       (e) => {
-        if (e.target !== this.#seek) e.preventDefault();
+        if (e.target !== this.#seek && !this.#bars) e.preventDefault();
       },
       { passive: false },
     );
@@ -1515,7 +1675,8 @@ export class FocusReader extends HTMLElement {
     // a drag on a touch screen moves the text in Flow (paused), or goes a frame back or on every SCROLL_STEP px
     el.addEventListener('pointermove', (e) => {
       const d = this.#drag;
-      if (!d || e.pointerType === 'mouse') return;
+      // while the browser's bars show, a swipe is the page's, to fold them
+      if (!d || e.pointerType === 'mouse' || this.#bars) return;
       if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12) return;
       d.moved = true;
       // Flow follows the finger up and down; Sequence takes the way it mostly goes, left or up being on

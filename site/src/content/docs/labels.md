@@ -30,7 +30,7 @@ Two things to know about the values:
 Labels include what a screen reader hears: the name of each control, and what is said on play, pause and each change of setting. A reader translated only where it shows is half translated.
 
 <div class="tile">
-<focus-reader view="flow" lang="fr" heading="Un texte en français" labels='{"name": "Lecteur", "view": "Vue", "speed": "Vitesse", "words": "Mots", "size": "Taille", "underline": "Souligné", "on": "Oui", "off": "Non", "rate": "Débit", "wpm": "mots/min", "read": "Lus", "remaining": "Reste", "progress": "Progression", "play": "Lire", "reading": "Lecture", "again": "Relire", "fullScreen": "Plein écran", "close": "Fermer", "touchKeys": "Touchez pour lire ou mettre en pause, glissez pour un mot", "wordsAtATime": ["{n} mot à la fois", "{n} mots à la fois"]}'>
+<focus-reader view="flow" lang="fr" heading="Un texte en français" labels='{"name": "Lecteur", "view": "Vue", "speed": "Vitesse", "words": "Mots", "size": "Taille", "underline": "Souligné", "highlight": "Estompé", "on": "Oui", "off": "Non", "rate": "Débit", "wpm": "mots/min", "read": "Lus", "remaining": "Reste", "progress": "Progression", "play": "Lire", "reading": "Lecture", "again": "Relire", "fullScreen": "Plein écran", "close": "Fermer", "touchKeys": "Touchez pour lire ou mettre en pause, glissez pour un mot", "wordsAtATime": ["{n} mot à la fois", "{n} mots à la fois"]}'>
 <template>
 <h2>Lire autrement</h2>
 <p>Un texte peut se lire de plusieurs façons. Sur le papier, l'œil suit une ligne, saute à la suivante, revient en arrière quand il a perdu le fil, et personne ne le remarque.</p>

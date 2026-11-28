@@ -39,6 +39,29 @@ test('Space plays and pauses; the labels fade at once on Play and come back on a
   expect(s.context).toContain(s.chunk);
 });
 
+test('the figures and the progress bar fade with the labels while it plays, unless Progress is on', async ({ page }) => {
+  const shown = () =>
+    page.evaluate(() => {
+      const r = document.querySelector('focus-reader')!.shadowRoot!;
+      return ['.figure', '.progress'].map((s) => getComputedStyle(r.querySelector(s)!).opacity);
+    });
+  await page.keyboard.press('Space');
+  await until(page, (s) => s.quiet, true);
+  await expect.poll(shown).toEqual(['0', '0']);
+  // a move brings them back with the labels
+  await page.mouse.move(100, 100);
+  await page.mouse.move(200, 200);
+  await expect.poll(shown).toEqual(['1', '1']);
+  await page.keyboard.press('Space');
+  // Progress on: they stay
+  await act(page, 'progress');
+  await until(page, (s) => s.live, 'Progress shown while it plays');
+  await page.keyboard.press('Space');
+  await until(page, (s) => s.quiet, true);
+  await page.waitForTimeout(500);
+  expect(await shown()).toEqual(['1', '1']);
+});
+
 test('k plays and pauses too', async ({ page }) => {
   await page.keyboard.press('k');
   await until(page, (s) => s.state, 'Reading');

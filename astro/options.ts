@@ -55,8 +55,10 @@ export interface Theme {
 export interface FocusReaderOptions {
   /** the view a reader opens in */
   view?: View;
+  /** the figures and the progress bar stay while it plays (default false: they fade with the labels) */
+  progress?: boolean;
   sequence?: Pace & { align?: Align };
-  flow?: Pace & { underline?: boolean };
+  flow?: Pace & { underline?: boolean; highlight?: boolean };
   /** Flow, a paragraph at a time */
   paragraph?: Pick<Pace, 'wpm' | 'size'>;
   /** remember each reader's settings in the browser (default true) */
@@ -95,6 +97,7 @@ const FONTS: Record<keyof Fonts, string> = { text: '--fr-font-text', label: '--f
 export function readerConfig(o: FocusReaderOptions = {}): ReaderConfig {
   const defaults: Record<string, unknown> = {};
   if (o.view) defaults.view = o.view;
+  if (typeof o.progress === 'boolean') defaults.progress = o.progress;
   for (const key of ['sequence', 'flow', 'paragraph'] as const) if (o[key] && Object.keys(o[key]).length) defaults[key] = o[key];
   const labels = mergeLabels(o.labels);
   const given = Object.fromEntries(Object.entries(labels).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(LABELS[k as keyof Labels])));

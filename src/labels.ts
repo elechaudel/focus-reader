@@ -25,6 +25,9 @@ export interface Labels {
   underline: string;
   /** what the Underline button does, for a screen reader */
   underlineLabel: string;
+  highlight: string;
+  /** what the Highlight button does, for a screen reader */
+  highlightLabel: string;
   on: string;
   off: string;
   /** the reading band and the flow, for a screen reader: what they are and their keys */
@@ -39,6 +42,8 @@ export interface Labels {
   minutes: string;
   hours: string;
   progress: string;
+  /** what the Progress button does, for a screen reader */
+  progressLabel: string;
   /** the progress slider, and its value: {word}, {total}, {left}, {unit} */
   position: string;
   positionValue: string;
@@ -60,6 +65,8 @@ export interface Labels {
   keyClose: string;
   /** the same on a touch screen */
   touchKeys: string;
+  /** …while the browser's bars show over the open panel (Safari on iPhone) */
+  barsHint: string;
   /** the door at the top right: in place, and open */
   fullScreen: string;
   fullScreenLabel: string;
@@ -83,6 +90,10 @@ export interface Labels {
   alignLabel: string;
   underlineOn: string;
   underlineOff: string;
+  highlightOn: string;
+  highlightOff: string;
+  progressOn: string;
+  progressOff: string;
   /** the Astro component's button that opens the reader, and the line a reader in the page shows without JavaScript */
   open: string;
   noScript: string;
@@ -109,6 +120,8 @@ export const LABELS: Labels = {
   alignPivot: 'Pivot',
   underline: 'Underline',
   underlineLabel: 'Underline the words being read',
+  highlight: 'Highlight',
+  highlightLabel: 'Dim the words read and the words ahead',
   on: 'On',
   off: 'Off',
   band: 'Reading band. Space to play or pause, left and right arrows to move by frame, up and down arrows for speed, scroll to move by frame.',
@@ -120,6 +133,7 @@ export const LABELS: Labels = {
   minutes: 'min',
   hours: 'h',
   progress: 'Progress',
+  progressLabel: 'Keep the figures and the progress bar while it plays',
   position: 'Position in the text',
   positionValue: 'Word {word} of {total}, {left} {unit} left',
   play: 'Play',
@@ -137,6 +151,7 @@ export const LABELS: Labels = {
   keyEscape: 'Esc',
   keyClose: 'close',
   touchKeys: 'Tap to play or pause, swipe for a word',
+  barsHint: 'Swipe up to hide the browser bars',
   fullScreen: 'Full screen',
   fullScreenLabel: 'Open the reader full screen',
   close: 'Close',
@@ -157,6 +172,10 @@ export const LABELS: Labels = {
   alignLabel: 'Alignment: {align}. Change',
   underlineOn: 'Underline on',
   underlineOff: 'Underline off',
+  highlightOn: 'Highlight on',
+  highlightOff: 'Highlight off, the whole text in ink',
+  progressOn: 'Progress shown while it plays',
+  progressOff: 'Progress hidden while it plays',
   open: 'Focus reader',
   noScript: 'The focus reader needs JavaScript.',
 };

@@ -42,10 +42,14 @@ In Flow while paused, a scroll moves the text freely instead. The reading place 
 
 ## While it plays
 
-Labels and controls fade out at once on Play, then two seconds after a move, a tap or a key, which bring them back.
+Labels and controls fade out at once on Play, then two seconds after a move, a tap or a key, which bring them back. The figures and the progress bar go with them, so that only the text is left. In Flow the two rulers then move out to the panel's edges, and the text takes the room of the settings and the figures; a pause brings the rulers back, and the controls with them.
+
+The panel's Progress setting, or the `progress="on"` attribute, keeps the figures and the progress bar in sight while it plays, in both views. Flow's window then keeps its size.
 
 A screen reader hears play, pause and the settings, never each frame: a text read aloud a word at a time by a screen reader would be no way to read it. The article itself is still in the page for that.
 
 ## On a phone
 
 Opening asks for full screen and a landscape lock. Android Chrome grants both. Safari on iPhone grants neither, and there the panel covers the window and works upright.
+
+No script can fold Safari's bars, only a scroll of the page by hand. So when they show as the panel opens, a swipe up on it scrolls the page behind, which folds them; the panel then locks, and a swipe goes a frame back or on as everywhere else. Until then the panel says so, with the `barsHint` label. Closing puts the page back where it was.
