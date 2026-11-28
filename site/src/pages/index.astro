@@ -5,7 +5,10 @@ import Base from '../layouts/Base.astro';
 import DeviceDemo from '../components/DeviceDemo.astro';
 import Install from '../components/Install.astro';
 import pkg from '../../../package.json';
+import { docsHome } from '../lib/docs';
 import { GITHUB, NPM, url } from '../lib/url';
+
+const docs = await docsHome();
 
 // what the package is, for search engines (schema.org)
 const jsonLd = {
@@ -64,7 +67,7 @@ import FocusReader from 'focus-reader/astro/FocusReader.astro';
       </p>
       <Install />
       <p class="actions">
-        <a class="btn primary" href={url('docs/')}>Read the docs</a>
+        <a class="btn primary" href={docs}>Read the docs</a>
         <a class="btn" href={url('playground/')}>Try it with your text</a>
       </p>
     </div>
@@ -110,7 +113,7 @@ import FocusReader from 'focus-reader/astro/FocusReader.astro';
 
   <section class="column">
     <nav class="next" aria-label="Where to go next">
-    <a class="door" href={url('docs/')}>
+    <a class="door" href={docs}>
       <span class="type-label">Documentation</span>
       <span class="title">How everything works →</span>
     </a>

@@ -39,3 +39,11 @@
   for = "/llms-full.txt"
   [headers.values]
     Content-Type = "text/plain; charset=utf-8"
+
+# /docs/ is the documentation's first page: sent there by the server, so the page that redirects in the browser
+# (site/src/pages/docs/index.astro) is never shown. Keep it on the first page of site/src/content/docs (`order: 1`).
+[[redirects]]
+  from = "/docs"
+  to = "/docs/getting-started/"
+  status = 301
+  force = true
