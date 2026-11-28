@@ -42,7 +42,9 @@ In Flow while paused, a scroll moves the text freely instead. The reading place 
 
 ## While it plays
 
-Labels and controls fade out at once on Play, then two seconds after a move, a tap or a key, which bring them back.
+Labels and controls fade out at once on Play, then two seconds after a move, a tap or a key, which bring them back. The figures and the progress bar go with them, so that only the text is left. In Flow the two rulers then move out to the panel's edges, and the text takes the room of the settings and the figures; a pause brings the rulers back, and the controls with them.
+
+The panel's Progress setting, or the `progress="on"` attribute, keeps the figures and the progress bar in sight while it plays, in both views. Flow's window then keeps its size.
 
 A screen reader hears play, pause and the settings, never each frame: a text read aloud a word at a time by a screen reader would be no way to read it. The article itself is still in the page for that.
 

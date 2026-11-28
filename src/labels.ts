@@ -39,6 +39,8 @@ export interface Labels {
   minutes: string;
   hours: string;
   progress: string;
+  /** what the Progress button does, for a screen reader */
+  progressLabel: string;
   /** the progress slider, and its value: {word}, {total}, {left}, {unit} */
   position: string;
   positionValue: string;
@@ -83,6 +85,8 @@ export interface Labels {
   alignLabel: string;
   underlineOn: string;
   underlineOff: string;
+  progressOn: string;
+  progressOff: string;
   /** the Astro component's button that opens the reader, and the line a reader in the page shows without JavaScript */
   open: string;
   noScript: string;
@@ -120,6 +124,7 @@ export const LABELS: Labels = {
   minutes: 'min',
   hours: 'h',
   progress: 'Progress',
+  progressLabel: 'Keep the figures and the progress bar while it plays',
   position: 'Position in the text',
   positionValue: 'Word {word} of {total}, {left} {unit} left',
   play: 'Play',
@@ -157,6 +162,8 @@ export const LABELS: Labels = {
   alignLabel: 'Alignment: {align}. Change',
   underlineOn: 'Underline on',
   underlineOff: 'Underline off',
+  progressOn: 'Progress shown while it plays',
+  progressOff: 'Progress hidden while it plays',
   open: 'Focus reader',
   noScript: 'The focus reader needs JavaScript.',
 };

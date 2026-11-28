@@ -146,6 +146,8 @@ dialog .fr::after {
 .quiet { cursor: none; }
 
 /* top: the name and the title, then the settings */
+/* top and bottom lie over the middle, on paper: Flow's window grows under them while it plays (.wide) */
+.top, .bottom { position: relative; z-index: 1; background: var(--fr-paper); transition: opacity 0.35s ease; }
 .top { padding: var(--fr-pad) var(--fr-pad) 0; display: grid; gap: 10px; }
 .bar { display: flex; align-items: center; gap: 16px; min-width: 0; }
 .name { display: flex; align-items: center; gap: 8px; color: var(--fr-ink); flex: none; }
@@ -243,6 +245,9 @@ dialog button, dialog .seek { touch-action: manipulation; }
 .playing .play { background: var(--fr-ink); color: var(--fr-on-ink); }
 .playing .play::before { background: var(--fr-accent); border-color: var(--fr-accent); }
 .playing .play:hover { color: var(--fr-on-ink); }
+/* Progress off (the default): the figures and the bar fade with the labels while it plays */
+.no-progress .figure, .no-progress .progress { transition: opacity 0.35s ease; }
+.no-progress.quiet .figure, .no-progress.quiet .progress { opacity: 0; pointer-events: none; }
 .keys { color: var(--fr-muted); }
 .keys b { font-weight: inherit; color: var(--fr-ink); }
 .touch-keys { display: none; }
@@ -270,18 +275,34 @@ dialog button, dialog .seek { touch-action: manipulation; }
   .flow { padding: 4px 0; }
 }
 /* Flow: the whole text between the rulers, moving up a line at a time */
-.flow { display: none; grid-row: 1 / -1; min-height: 0; outline: none; touch-action: manipulation; user-select: none; -webkit-user-select: none; padding: 16px 0; }
+.flow { display: none; min-height: 0; outline: none; touch-action: manipulation; user-select: none; -webkit-user-select: none; padding: 16px 0; }
 [data-view='flow'] .band, [data-view='flow'] .below, [data-view='flow'] .align-setting { display: none; }
-/* Underline is Flow's own setting */
-.fr:not([data-view='flow']) .underline-setting { display: none; }
+/* Underline and Highlight are Flow's own settings */
+.fr:not([data-view='flow']) .underline-setting, .fr:not([data-view='flow']) .highlight-setting { display: none; }
 .no-underline .text .under { display: none; }
 /* Flow a paragraph at a time: the paragraph in ink, no underline, and the pace line where the marker was */
 .para .text .under, .para .underline-setting, .para .window .mark { display: none; }
 /* a paragraph moves further than a line: a little longer */
-.para .text { --move: 0.6s; }
+.para .flow { --move: 0.6s; }
 .text .pace { position: absolute; left: -26px; width: 3px; background: var(--fr-rule); pointer-events: none; }
 .text .pace > span { position: absolute; inset: 0; background: var(--fr-accent); transform-origin: 50% 0; transform: scaleY(0); }
-[data-view='flow'] .flow { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+/* out of the middle's rows, so its rulers can move: while it plays with Progress off, up to the panel's edges,
+   over the room the settings and the figures leave (--grow-*: how far, measured in #layout); back on a pause.
+   The text moves with the same curve (.text), so the line being read glides to its new place. */
+[data-view='flow'] .flow {
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  position: absolute; left: var(--fr-pad); right: var(--fr-pad); top: 0; bottom: 0;
+  transition: top var(--move, 0.35s) cubic-bezier(0.65, 0, 0.35, 1), bottom var(--move, 0.35s) cubic-bezier(0.65, 0, 0.35, 1);
+}
+.wide .flow { top: calc(-1 * var(--grow-top, 0px)); bottom: calc(-1 * var(--grow-bottom, 0px)); }
+/* …and a move brings the labels back over the text, on their paper, without moving it */
+.wide.quiet .top, .wide.quiet .bottom { opacity: 0; pointer-events: none; }
+.wide .top::after, .wide .bottom::before {
+  content: ''; position: absolute; left: 0; right: 0; height: 28px; pointer-events: none;
+  --clear: color-mix(in srgb, var(--fr-paper) 0%, transparent);
+}
+.wide .top::after { top: 100%; background: linear-gradient(var(--fr-paper), var(--clear)); }
+.wide .bottom::before { bottom: 100%; background: linear-gradient(var(--clear), var(--fr-paper)); }
 .flow:focus-visible .window { outline: 1px dotted var(--fr-ink); outline-offset: -1px; }
 .playing .flow:focus-visible .window { outline: none; }
 /* on a touch screen the reading area takes the focus when it opens, not from a keyboard: no ring */
@@ -289,7 +310,7 @@ dialog button, dialog .seek { touch-action: manipulation; }
   .band:focus-visible .stage, .flow:focus-visible .window { outline: none; }
 }
 .window { position: relative; overflow: hidden; }
-.window .mark { left: var(--marker); width: 9px; height: 9px; margin-left: -28px; background: var(--fr-accent); }
+.window .mark { left: var(--marker); width: 9px; height: 9px; margin-left: -28px; background: var(--fr-accent); transition: top var(--move, 0.35s) cubic-bezier(0.65, 0, 0.35, 1); }
 .window .mark::after { display: none; }
 .text {
   position: absolute; left: var(--marker); right: 8px; top: 0; max-width: 24em;
@@ -306,8 +327,8 @@ dialog button, dialog .seek { touch-action: manipulation; }
 .text .h .w.read, .text .h .w.now { color: var(--fr-accent-text); }
 
 @media (prefers-reduced-motion: reduce) {
-  .text, .text .w { transition: none; }
-  .fade { transition: none; }
+  .text, .text .w, [data-view='flow'] .flow, .window .mark { transition: none; }
+  .fade, .top, .bottom, .no-progress .figure, .no-progress .progress { transition: none; }
   .ghost.on { animation: none; }
 }
 `;
@@ -341,6 +362,8 @@ const HTML = `
         <button type="button" class="align" data-act="align"></button></span>
       <span class="setting underline-setting"><span data-l="underline"></span>
         <button type="button" class="align" data-act="underline" data-l-label="underlineLabel"></button></span>
+      <span class="setting"><span data-l="progress"></span>
+        <button type="button" class="align" data-act="progress" data-l-label="progressLabel"></button></span>
     </div>
   </div>
   <div class="middle">
@@ -386,6 +409,8 @@ interface Settings {
   underline: boolean;
   /** Flow: a whole paragraph at a time, past six words */
   para: boolean;
+  /** the figures and the progress bar stay while it plays, or fade with the labels (and Flow's window grows) */
+  progress: boolean;
 }
 
 /**
@@ -393,6 +418,8 @@ interface Settings {
  * - `for`: id of the element whose text it reads; without it, a <template> inside it, else its own content.
  * - `heading`: the title shown at the top. `name`: the label before it (default "Focus reader").
  * - `wpm`, `words` (1–6), `size` (s, m, l, xl), `align` (left, center, pivot): where it starts.
+ * - `progress="on"`: the figures and the progress bar stay while it plays; without it they fade with the labels,
+ *   and Flow's window grows over their room.
  * - `modal`: shown only once opened, for a page that opens it from a button of its own.
  * - `persist`: remember the settings in this browser.
  * - `labels`: the words it shows and says, as JSON (or the `labels` property), over the English defaults.
@@ -452,7 +479,7 @@ export class FocusReader extends HTMLElement {
   #ms: number[] = [];
   #after: number[] = [];
   #i = 0;
-  #s: Settings = { ...PACES.sequence, align: 'left', view: 'sequence', underline: true, para: false };
+  #s: Settings = { ...PACES.sequence, align: 'left', view: 'sequence', underline: true, para: false, progress: false };
   /** each view's own pace, the one shown included (kept in step by #set) */
   #paces: Record<PaceKey, Pace> = { sequence: { ...PACES.sequence }, flow: { ...PACES.flow }, paragraph: { ...PACES.paragraph } };
   /** how long the frame on screen has shown, ms, before the last pause: Play goes on from there */
@@ -481,6 +508,10 @@ export class FocusReader extends HTMLElement {
   /** a touch drag on the band */
   #drag: { x: number; y: number; lx: number; ly: number; moved: boolean; t: number; v: number } | null = null;
   #fullscreen = false;
+  /** Flow's window is grown (playing, Progress off); how far up and down it grows, and its own padding, px */
+  #wide = false;
+  #grow: [number, number] = [0, 0];
+  #flowPad = 0;
   #ro?: ResizeObserver;
 
   constructor() {
@@ -511,6 +542,8 @@ export class FocusReader extends HTMLElement {
     if (VIEWS.includes(a('view') as View)) s.view = a('view') as View;
     if (ALIGNS.includes(a('align') as Align)) s.align = a('align') as Align;
     if (a('underline') === 'off') s.underline = false;
+    if (a('progress') === 'on') s.progress = true;
+    else if (a('progress') === 'off') s.progress = false;
     const pace = this.#paces[s.view];
     pace.wpm = clampWpm(Number(a('wpm')) || pace.wpm);
     pace.words = clampWords(Number(a('words')) || pace.words);
@@ -651,6 +684,7 @@ export class FocusReader extends HTMLElement {
     this.#started = true;
     this.#fr.classList.add('playing');
     this.#say(this.#t('playing', { wpm: this.#n(this.#s.wpm) }));
+    this.#widen();
     this.#show(false);
     this.#schedule();
     this.#wake(QUIET_AFTER_PLAY);
@@ -664,6 +698,7 @@ export class FocusReader extends HTMLElement {
     this.#fr.classList.remove('playing');
     const f = this.#frames[this.#i];
     this.#say(this.#t('paused', { word: this.#n(f ? f.end : 0), total: this.#n(this.#doc.words.length) }));
+    this.#widen();
     this.#show(false);
     this.#wake();
   }
@@ -728,7 +763,7 @@ export class FocusReader extends HTMLElement {
 
   /**
    * The `defaults` attribute, as JSON: where each view starts, as a site sets it for all its readers (the Astro
-   * integration writes it). `{ view, sequence: { wpm, words, size, align }, flow: { wpm, words, size, underline },
+   * integration writes it). `{ view, progress, sequence: { wpm, words, size, align }, flow: { wpm, words, size, underline },
    * paragraph: { wpm, size } }`, every part optional; anything else is ignored.
    */
   #defaults() {
@@ -744,6 +779,7 @@ export class FocusReader extends HTMLElement {
     if (!d || typeof d !== 'object') return;
     const s = this.#s;
     if (VIEWS.includes(d.view as View)) s.view = d.view as View;
+    if (typeof d.progress === 'boolean') s.progress = d.progress;
     for (const key of [...VIEWS, 'paragraph'] as PaceKey[]) {
       const p = d[key] as Partial<Pace & { align: Align; underline: boolean }> | undefined;
       if (!p || typeof p !== 'object') continue;
@@ -839,6 +875,7 @@ export class FocusReader extends HTMLElement {
         this.#done = true;
         this.#fr.classList.remove('playing');
         this.#say(this.#l.end);
+        this.#widen();
         this.#show(false);
         this.#wake();
         return;
@@ -885,17 +922,45 @@ export class FocusReader extends HTMLElement {
     this.#fr.dataset.view = this.#s.view;
     this.#fr.classList.toggle('no-underline', !this.#s.underline);
     this.#fr.classList.toggle('para', this.#byBlock());
+    this.#fr.classList.toggle('no-progress', !this.#s.progress);
     this.#fit();
     this.#fr.style.setProperty('--marker', `${MARKER[this.#s.view === 'flow' ? 'left' : this.#s.align] * 100}%`);
     if (this.#s.view === 'flow') {
       const [base, share] = FLOW_SIZE[this.#s.size];
       const cs = getComputedStyle(this.#text);
       const leading = parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) || 1.22;
-      const fit = Math.floor(this.#text.parentElement!.clientHeight / (leading * FLOW_LINES));
+      // how far the window grows while it plays with Progress off: each ruler to the panel's edge, less its padding
+      const top = this.#q('.top');
+      const pad = parseFloat(getComputedStyle(top).paddingTop) || 0;
+      this.#flowPad = parseFloat(getComputedStyle(this.#flow).paddingTop) || 0;
+      this.#grow = [top.offsetHeight, this.#q('.bottom').offsetHeight].map((h) => Math.max(0, h - pad + this.#flowPad)) as [number, number];
+      this.#flow.style.setProperty('--grow-top', `${this.#grow[0]}px`);
+      this.#flow.style.setProperty('--grow-bottom', `${this.#grow[1]}px`);
+      // the size from the window as it is paused, so it is the same playing
+      const fit = Math.floor(this.#windowHeight(false) / (leading * FLOW_LINES));
       this.#fr.style.setProperty('--flow-size', `${Math.max(12, Math.min(Math.round(base + share * w), fit))}px`);
       this.#flowTop = -1;
     } else this.#fitContext();
+    this.#widen();
     this.#show(false);
+  }
+
+  /** Flow's window grows while it plays with Progress off, and comes back on a pause or at the end. */
+  #widen() {
+    const wide = this.#s.view === 'flow' && this.#playing && !this.#s.progress;
+    if (wide === this.#wide) return;
+    this.#wide = wide;
+    this.#fr.classList.toggle('wide', wide);
+  }
+
+  /**
+   * The height of Flow's window, once it has finished growing or coming back: computed, as measuring it on the
+   * way (a transition) gives where it is, not where it goes.
+   */
+  #windowHeight(wide = this.#wide) {
+    const rulers = 2 * (this.#flow.querySelector<HTMLElement>('.ruler')?.offsetHeight ?? 12);
+    const h = this.#middle.clientHeight - 2 * this.#flowPad - rulers;
+    return Math.max(0, wide ? h + this.#grow[0] + this.#grow[1] : h);
   }
 
 
@@ -1036,7 +1101,7 @@ export class FocusReader extends HTMLElement {
 
   /** How far down the window the line being read rests. */
   #anchor() {
-    return Math.round(this.#text.parentElement!.clientHeight * (this.#byBlock() ? FLOW_ANCHOR_PARA : FLOW_ANCHOR));
+    return Math.round(this.#windowHeight() * (this.#byBlock() ? FLOW_ANCHOR_PARA : FLOW_ANCHOR));
   }
 
   /** A new frame on screen (or the same one from the top): no time shown yet, from now. */
@@ -1057,7 +1122,7 @@ export class FocusReader extends HTMLElement {
     const last = this.#wordEls[f.end - 1];
     const top = first.offsetTop;
     const y = anchor - (top + (last.offsetTop + last.offsetHeight - top) / 2);
-    return Math.round(Math.max(y, this.#text.parentElement!.clientHeight * PARA_TOP - top));
+    return Math.round(Math.max(y, this.#windowHeight() * PARA_TOP - top));
   }
 
   /** How long the frame on screen has shown so far, ms. */
@@ -1109,7 +1174,6 @@ export class FocusReader extends HTMLElement {
 
     const first = els[f.start];
     const anchor = this.#anchor();
-    this.#q('.window .mark').style.top = `${anchor - 4}px`;
     const top = first.offsetTop;
     // reading on (the frame next to the one before, either way) always moves smoothly, however far: a paragraph
     // is often more than three lines; a jump (a new text, a resize, a seek far away) moves at once
@@ -1123,6 +1187,10 @@ export class FocusReader extends HTMLElement {
     const far = this.#flowTop < 0 || (!next && Math.abs(top - this.#flowTop) > first.offsetHeight * 3);
     this.#flowTop = top;
     this.#flowBase = this.#baseFor(this.#i);
+    // the marker follows the anchor as the window grows, and jumps with the text
+    const mark = this.#q('.window .mark');
+    mark.style.transition = far ? 'none' : '';
+    mark.style.top = `${anchor - 4}px`;
     this.#flowAt(far);
     this.#paceLine();
   }
@@ -1356,6 +1424,8 @@ export class FocusReader extends HTMLElement {
     q('[data-act="view"]').setAttribute('aria-label', this.#t('viewLabel', { view: this.#l[s.view] }));
     q('[data-act="underline"]').textContent = s.underline ? this.#l.on : this.#l.off;
     q('[data-act="underline"]').setAttribute('aria-pressed', String(s.underline));
+    q('[data-act="progress"]').textContent = s.progress ? this.#l.on : this.#l.off;
+    q('[data-act="progress"]').setAttribute('aria-pressed', String(s.progress));
     q('[data-act="size-"]').disabled = this.#effSize === 's';
     q('[data-act="size+"]').disabled = this.#effSize === 'xl';
   }
@@ -1425,6 +1495,8 @@ export class FocusReader extends HTMLElement {
       }
       case 'underline':
         return this.#set({ underline: !s.underline }, s.underline ? this.#l.underlineOff : this.#l.underlineOn);
+      case 'progress':
+        return this.#set({ progress: !s.progress }, s.progress ? this.#l.progressOff : this.#l.progressOn);
       case 'align': {
         const align = ALIGNS[(ALIGNS.indexOf(s.align) + 1) % ALIGNS.length];
         return this.#set({ align }, this.#t('alignSaid', { align: this.#l[ALIGN_LABEL[align]].toLocaleLowerCase(this.#lang()) }));
@@ -1435,7 +1507,7 @@ export class FocusReader extends HTMLElement {
   #store() {
     if (!this.hasAttribute('persist')) return;
     try {
-      localStorage.setItem(STORE, JSON.stringify({ view: this.#s.view, align: this.#s.align, underline: this.#s.underline, para: this.#s.para, paces: this.#paces }));
+      localStorage.setItem(STORE, JSON.stringify({ view: this.#s.view, align: this.#s.align, underline: this.#s.underline, para: this.#s.para, progress: this.#s.progress, paces: this.#paces }));
     } catch {
       /* private mode: nothing kept */
     }
@@ -1448,6 +1520,7 @@ export class FocusReader extends HTMLElement {
       if (ALIGNS.includes(v.align)) this.#s.align = v.align;
       if (typeof v.underline === 'boolean') this.#s.underline = v.underline;
       if (typeof v.para === 'boolean') this.#s.para = v.para;
+      if (typeof v.progress === 'boolean') this.#s.progress = v.progress;
       if (VIEWS.includes(v.view)) this.#s.view = v.view;
       for (const view of [...VIEWS, 'paragraph'] as PaceKey[]) {
         const p = v.paces?.[view];

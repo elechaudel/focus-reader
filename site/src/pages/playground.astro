@@ -155,6 +155,13 @@ const fonts = [
           </div>
         </div>
         <div class="row">
+          <span class="lbl" id="l-progress">Progress</span>
+          <div class="segmented" role="group" aria-labelledby="l-progress" data-choice="progress">
+            <button type="button" class="btn" data-value="off">Fades</button>
+            <button type="button" class="btn" data-value="on">Stays</button>
+          </div>
+        </div>
+        <div class="row">
           <span class="lbl" id="l-place">Placement</span>
           <div class="segmented" role="group" aria-labelledby="l-place" data-choice="place">
             <button type="button" class="btn" data-value="inline">In the page</button>
@@ -239,6 +246,7 @@ const fonts = [
     pace: structuredClone(PACE) as Record<View, { wpm: number; words: number; size: string }>,
     align: 'left',
     underline: 'on',
+    progress: 'off',
     place: 'inline',
     theme: { light: {}, dark: {} } as Record<Scheme, Partial<Record<ColorKey, string>>>,
     font: '',
@@ -264,6 +272,7 @@ const fonts = [
     if (pace.size !== base.size) out.push(['size', pace.size]);
     if (state.view === 'sequence' && state.align !== 'left') out.push(['align', state.align]);
     if (state.view === 'flow' && state.underline === 'off') out.push(['underline', 'off']);
+    if (state.progress === 'on') out.push(['progress', 'on']);
     if (state.place === 'modal') out.push(['modal', '']);
     return out;
   }
@@ -337,6 +346,7 @@ const fonts = [
   function astro() {
     const options: string[] = [];
     if (state.view !== 'sequence') options.push(`view: 'flow',`);
+    if (state.progress === 'on') options.push(`progress: true,`);
     for (const view of ['sequence', 'flow'] as View[]) {
       const pace = state.pace[view];
       const base = PACE[view];
@@ -383,7 +393,7 @@ ${use}`;
   /** The controls as the state has them. */
   function controls() {
     const pace = state.pace[state.view];
-    const choices: Record<string, string> = { view: state.view, size: pace.size, align: state.align, underline: state.underline, place: state.place };
+    const choices: Record<string, string> = { view: state.view, size: pace.size, align: state.align, underline: state.underline, progress: state.progress, place: state.place };
     for (const group of form.querySelectorAll<HTMLElement>('[data-choice]')) {
       for (const b of group.querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.value === choices[group.dataset.choice!]));
     }
@@ -420,6 +430,7 @@ ${use}`;
       else if (key === 'size') state.pace[state.view].size = value;
       else if (key === 'align') state.align = value;
       else if (key === 'underline') state.underline = value;
+      else if (key === 'progress') state.progress = value;
       else state.place = value;
       controls();
       build();

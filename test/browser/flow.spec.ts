@@ -64,6 +64,48 @@ test('the line being read rests at 38 % of the window', async ({ page }) => {
   expect(Math.abs(at - 38)).toBeLessThanOrEqual(2);
 });
 
+test('playing, the window grows to the panel\'s edges and the line being read stays put; a pause brings it back', async ({ page }) => {
+  const at = () =>
+    shadow(page, (r) => {
+      const b = (s: string) => r.querySelector(s)!.getBoundingClientRect();
+      const [fr, win, now] = [b('.fr'), b('.window'), b('.w.now')];
+      return { top: Math.round(win.top - fr.top), bottom: Math.round(fr.bottom - win.bottom), height: Math.round(win.height), line: Math.round((now.top + now.bottom) / 2 - fr.top) };
+    });
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(600);
+  const paused = await at();
+  // the frame's time is long enough to measure before the next line
+  await page.keyboard.press('Space');
+  await until(page, (s) => s.state, 'Reading');
+  await expect.poll(async () => (await at()).height, { timeout: 3000 }).toBeGreaterThan(paused.height + 100);
+  await page.waitForTimeout(700);
+  const playing = await at();
+  // the rulers a padding away from the panel's edges, over the room of the settings and the figures
+  expect(playing.top).toBeLessThan(80);
+  expect(playing.bottom).toBeLessThan(80);
+  // still 38 % down the window, which keeps the line about where it was
+  const now = await shadow(page, (r) => {
+    const win = r.querySelector('.window')!.getBoundingClientRect();
+    const w = r.querySelector('.w.now')!.getBoundingClientRect();
+    return Math.round((((w.top + w.bottom) / 2 - win.top) / win.height) * 100);
+  });
+  expect(Math.abs(now - 38)).toBeLessThanOrEqual(2);
+  await page.keyboard.press('Space');
+  await until(page, (s) => s.state, 'Play');
+  await expect.poll(at, { timeout: 3000 }).toMatchObject({ top: paused.top, bottom: paused.bottom, height: paused.height });
+});
+
+test('Progress on: the window keeps its size while it plays, the figures under it', async ({ page }) => {
+  const height = () => shadow(page, (r) => Math.round(r.querySelector('.window')!.getBoundingClientRect().height));
+  await act(page, 'progress');
+  const paused = await height();
+  await page.keyboard.press('Space');
+  await until(page, (s) => s.quiet, true);
+  await page.waitForTimeout(600);
+  expect(await height()).toBe(paused);
+  expect(await shadow(page, (r) => getComputedStyle(r.querySelector('.figure')!).opacity)).toBe('1');
+});
+
 test('← → go a frame back and on', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   const a = (await state(page)).now!;
