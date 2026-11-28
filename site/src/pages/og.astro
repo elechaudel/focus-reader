@@ -1,0 +1,47 @@
+---
+// The picture a shared link shows (Open Graph), as a page: the install command above the landing's monitor, on
+// the site's paper, in a frame of 1200 × 630. `pnpm og` opens it in a browser, has the reader read in Flow, and
+// saves what it sees as public/og.jpg. The page is not linked from anywhere and stays out of search engines.
+import '../styles/fonts.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import '../styles/site.css';
+import DeviceDemo from '../components/DeviceDemo.astro';
+import Install from '../components/Install.astro';
+---
+
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1200" />
+    <title>focus-reader: share image</title>
+    <meta name="robots" content="noindex" />
+  </head>
+  <body>
+    <div class="card">
+      <Install />
+      <DeviceDemo />
+    </div>
+  </body>
+</html>
+
+<style>
+  .card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 44px;
+    width: 1200px;
+    height: 630px;
+    padding-top: 48px;
+    overflow: hidden;
+  }
+  .card :global(.install) {
+    width: 34rem;
+    flex: none;
+  }
+  .card :global(.demo) {
+    width: 62rem;
+    flex: none;
+  }
+</style>

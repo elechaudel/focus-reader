@@ -4,7 +4,23 @@ import { Code } from 'astro:components';
 import Base from '../layouts/Base.astro';
 import DeviceDemo from '../components/DeviceDemo.astro';
 import Install from '../components/Install.astro';
+import pkg from '../../../package.json';
 import { GITHUB, NPM, url } from '../lib/url';
+
+// what the package is, for search engines (schema.org)
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareSourceCode',
+  name: 'focus-reader',
+  description: pkg.description,
+  url: Astro.site,
+  codeRepository: GITHUB,
+  programmingLanguage: 'TypeScript',
+  runtimePlatform: 'Web browsers',
+  version: pkg.version,
+  license: 'https://spdx.org/licenses/MIT.html',
+  author: { '@type': 'Person', name: pkg.author, url: 'https://elchdl.com' },
+};
 
 const points = [
   {
@@ -38,6 +54,7 @@ import FocusReader from 'focus-reader/astro/FocusReader.astro';
 ---
 
 <Base>
+  <script type="application/ld+json" slot="head" is:inline set:html={JSON.stringify(jsonLd)} />
   <section class="hero column">
     <div class="pitch">
       <h1>A text, a few words at a time.</h1>

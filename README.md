@@ -69,6 +69,7 @@ pnpm check   # types
 pnpm test    # unit and browser tests
 pnpm site    # the site (landing, docs, playground), served by Astro
 pnpm build   # dist/, as npm gets it
+pnpm og      # the picture of a shared link, site/public/og.jpg, from the site's /og/ page
 ```
 
 The package exports its TypeScript sources while you work on it; `publishConfig` points npm at `dist/` (`pnpm build` writes it, and `pnpm pack` and `pnpm publish` run it first). `pnpm site:build` writes the site to `site/dist/`, which Netlify serves at focus-reader.elchdl.com on every push to `main` (`netlify.toml`). The documentation is the site's: its pages are the Markdown files in `site/src/content/docs/`. The site is built with the package's own Astro integration and component, and looks like elchdl: its design tokens and base styles are copied into `site/src/styles/` by `pnpm sync:tokens`, from a checkout of elchdl beside this repository. Releases go through Changesets: see [RELEASING.md](RELEASING.md).
