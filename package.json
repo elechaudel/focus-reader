@@ -74,6 +74,7 @@
     "site:build": "astro build --root site",
     "site:preview": "astro preview --root site",
     "sync:tokens": "node scripts/sync-tokens.mjs",
+    "og": "node scripts/og.mjs",
     "changeset": "changeset",
     "version-packages": "changeset version",
     "release": "changeset publish"

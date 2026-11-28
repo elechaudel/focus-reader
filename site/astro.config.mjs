@@ -22,7 +22,8 @@ const externalLinks = {
 };
 
 export default defineConfig({
-  site: process.env.SITE_URL,
+  // its address, for canonical links, the sitemap and the picture of a shared link
+  site: process.env.SITE_URL ?? 'https://focus-reader.elchdl.com',
   base: process.env.SITE_BASE ?? '/',
   outDir: './dist',
   trailingSlash: 'always',

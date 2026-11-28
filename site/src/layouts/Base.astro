@@ -12,6 +12,7 @@ import ThemeToggle from '../components/ThemeToggle.astro';
 import { GITHUB, LAB, NPM, url } from '../lib/url';
 
 interface Props {
+  /** the page's name, before the site's in its title; the landing has none and takes the site's line */
   title?: string;
   description?: string;
 }
@@ -19,11 +20,15 @@ interface Props {
 const NAME = 'focus-reader';
 const {
   title,
-  description = 'A text read a few words at a time, like subtitles, in a panel with its pace, size and progress. One custom element, no dependency, no framework.',
+  description = 'A custom element that shows a text a few words at a time, like subtitles, at a pace you pick. No dependency, no framework; an Astro integration too.',
 } = Astro.props;
+// what a search result and a shared link show as the page's name
+const fullTitle = title ? `${title} · ${NAME}` : `${NAME} • A text, a few words at a time.`;
 const path = Astro.url.pathname;
-// the page's own address, once the site has one (SITE_URL)
-const canonical = Astro.site && new URL(path, Astro.site);
+// the page's own address, and the picture a shared link shows (public/og.jpg, drawn by `pnpm og`)
+const canonical = new URL(path, Astro.site);
+const image = new URL(url('og.jpg'), Astro.site);
+const IMAGE_ALT = 'The install command, npm install focus-reader, above a monitor where the reader shows an article in its Flow view.';
 const nav = [
   { href: url('docs/'), label: 'Docs' },
   { href: url('playground/'), label: 'Playground' },
@@ -34,7 +39,7 @@ const nav = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title ? `${title} · ${NAME}` : NAME}</title>
+    <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
     <meta name="theme-color" content="#F3F2EE" media="(prefers-color-scheme: light)" data-scheme="light" data-color="#F3F2EE" />
@@ -52,10 +57,23 @@ const nav = [
     </script>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={NAME} />
-    <meta property="og:title" content={title ?? NAME} />
+    <meta property="og:locale" content="en" />
+    <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
-    {canonical && <link rel="canonical" href={canonical} />}
-    {canonical && <meta property="og:url" content={canonical} />}
+    <link rel="canonical" href={canonical} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={IMAGE_ALT} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    <meta name="twitter:image:alt" content={IMAGE_ALT} />
+    <link rel="sitemap" type="application/xml" href={url('sitemap.xml')} />
+    <slot name="head" />
   </head>
   <body>
     <div class="shell">
