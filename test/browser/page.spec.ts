@@ -123,6 +123,30 @@ test.describe('attributes', () => {
     expect(await off()).toBe(true);
   });
 
+  test('words="paragraph", or Flow\'s `words` in defaults: Flow opens a paragraph at a time, at its own pace', async ({ page }) => {
+    await load(page, 'view=flow&words=paragraph');
+    let s = await state(page);
+    expect([s.view, s.words, s.wpm]).toEqual(['Flow', '¶', '250']);
+    // wpm and size are then the paragraph's; back to frames, Flow has kept its own
+    await load(page, 'view=flow&words=paragraph&wpm=400');
+    expect((await state(page)).wpm).toBe('400');
+    await act(page, 'words-');
+    s = await state(page);
+    expect([s.words, s.wpm]).toEqual(['6', '300']);
+    // in Sequence it means nothing: one word, and Flow by frames
+    await load(page, 'words=paragraph');
+    expect((await state(page)).words).toBe('1');
+    await act(page, 'view');
+    expect((await state(page)).words).toBe('6');
+    // a site's defaults, and a reader's own number over them
+    const json = encodeURIComponent(JSON.stringify({ view: 'flow', flow: { words: 'paragraph' }, paragraph: { wpm: 225 } }));
+    await load(page, `defaults=${json}`);
+    s = await state(page);
+    expect([s.words, s.wpm]).toEqual(['¶', '225']);
+    await load(page, `words=3&defaults=${json}`);
+    expect((await state(page)).words).toBe('3');
+  });
+
   test('defaults, as JSON: each view\'s pace, the alignment, the underline; the attributes over it', async ({ page }) => {
     const d = {
       sequence: { wpm: 200, words: 2, size: 's', align: 'pivot' },

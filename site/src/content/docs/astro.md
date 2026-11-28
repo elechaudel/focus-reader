@@ -45,7 +45,7 @@ Every option is optional. A theme value that is not a CSS value stops the build,
 | `view` | The view a reader opens in. |
 | `progress` | Keep the figures and the progress bar while it plays. Default `false`: they fade with the labels, and Flow's text takes their room. |
 | `sequence` | `wpm`, `words`, `size` and `align` of the Sequence view. |
-| `flow` | `wpm`, `words`, `size`, `underline` and `highlight` of the Flow view. |
+| `flow` | `wpm`, `words`, `size`, `underline` and `highlight` of the Flow view. `words: 'paragraph'` opens it a paragraph at a time. |
 | `paragraph` | `wpm` and `size` of Flow, a paragraph at a time. |
 | `persist` | Remember each reader's settings in the browser. Default `true`. |
 | `labels` | The words of the panel, over the English defaults. See [Labels and languages](../labels/). |

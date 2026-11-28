@@ -147,7 +147,7 @@ const fonts = [
             <button type="button" class="btn" data-value="pivot">Pivot</button>
           </div>
         </div>
-        <div class="row" data-only="flow">
+        <div class="row" data-only="flow" id="row-underline">
           <span class="lbl" id="l-underline">Underline</span>
           <div class="segmented" role="group" aria-labelledby="l-underline" data-choice="underline">
             <button type="button" class="btn" data-value="on">On</button>
@@ -239,7 +239,9 @@ const fonts = [
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
   // the element's own defaults: what is not written in the code
-  const PACE = { sequence: { wpm: 150, words: 1, size: 'm' }, flow: { wpm: 300, words: 6, size: 'm' } };
+  const PACE = { sequence: { wpm: 150, words: 1, size: 'm' }, flow: { wpm: 300, words: 6, size: 'm' }, paragraph: { wpm: 250, words: 6, size: 'm' } };
+  // on the Words slider, one step past six words: Flow a paragraph at a time
+  const PARA = 7;
   const PROPS: Record<ColorKey, string> = { paper: '--fr-paper', ink: '--fr-ink', muted: '--fr-muted', accent: '--fr-accent' };
   // the site's own colour behind each, to show in the pickers before any is changed
   const TOKENS: Record<ColorKey, string> = { paper: '--color-paper', ink: '--color-ink', muted: '--color-text-muted', accent: '--color-citron' };
@@ -250,7 +252,9 @@ const fonts = [
     lang: samples[0].lang,
     heading: 'My text',
     view: 'sequence' as View,
-    pace: structuredClone(PACE) as Record<View, { wpm: number; words: number; size: string }>,
+    pace: structuredClone(PACE) as Record<View | 'paragraph', { wpm: number; words: number; size: string }>,
+    // Flow, a whole paragraph at a time: it keeps a pace of its own, as in the reader
+    para: false,
     align: 'left',
     underline: 'on',
     highlight: 'on',
@@ -265,21 +269,27 @@ const fonts = [
   const scheme = (): Scheme =>
     root.dataset.theme === 'light' || root.dataset.theme === 'dark' ? root.dataset.theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 
+  /** Whose pace the controls set: the view's, or Flow's a paragraph at a time. */
+  const paceKey = () => (state.view === 'flow' && state.para ? 'paragraph' : state.view);
+
   // ——— the reader
 
   /** The attributes that differ from the element's defaults, in the order the docs give them. */
   function attributes(): [string, string][] {
-    const pace = state.pace[state.view];
-    const base = PACE[state.view];
+    const para = paceKey() === 'paragraph';
+    const pace = state.pace[paceKey()];
+    const base = PACE[paceKey()];
     const out: [string, string][] = [];
     if (state.heading) out.push(['heading', state.heading]);
     if (state.lang !== 'en') out.push(['lang', state.lang]);
     if (state.view !== 'sequence') out.push(['view', state.view]);
     if (pace.wpm !== base.wpm) out.push(['wpm', String(pace.wpm)]);
-    if (pace.words !== base.words) out.push(['words', String(pace.words)]);
+    if (para) out.push(['words', 'paragraph']);
+    else if (pace.words !== base.words) out.push(['words', String(pace.words)]);
     if (pace.size !== base.size) out.push(['size', pace.size]);
     if (state.view === 'sequence' && state.align !== 'left') out.push(['align', state.align]);
-    if (state.view === 'flow' && state.underline === 'off') out.push(['underline', 'off']);
+    // a paragraph at a time has no underline to turn off
+    if (state.view === 'flow' && !para && state.underline === 'off') out.push(['underline', 'off']);
     if (state.view === 'flow' && state.highlight === 'off') out.push(['highlight', 'off']);
     if (state.progress === 'on') out.push(['progress', 'on']);
     if (state.place === 'modal') out.push(['modal', '']);
@@ -361,13 +371,18 @@ const fonts = [
       const base = PACE[view];
       const entries: [string, unknown][] = [];
       if (pace.wpm !== base.wpm) entries.push(['wpm', pace.wpm]);
-      if (pace.words !== base.words) entries.push(['words', pace.words]);
+      if (view === 'flow' && state.para) entries.push(['words', 'paragraph']);
+      else if (pace.words !== base.words) entries.push(['words', pace.words]);
       if (pace.size !== base.size) entries.push(['size', pace.size]);
       if (view === 'sequence' && state.align !== 'left') entries.push(['align', state.align]);
       if (view === 'flow' && state.underline === 'off') entries.push(['underline', false]);
       if (view === 'flow' && state.highlight === 'off') entries.push(['highlight', false]);
       if (entries.length) options.push(`${view}: ${obj(entries)},`);
     }
+    const paragraph: [string, unknown][] = [];
+    if (state.pace.paragraph.wpm !== PACE.paragraph.wpm) paragraph.push(['wpm', state.pace.paragraph.wpm]);
+    if (state.pace.paragraph.size !== PACE.paragraph.size) paragraph.push(['size', state.pace.paragraph.size]);
+    if (paragraph.length) options.push(`paragraph: ${obj(paragraph)},`);
     const theme: string[] = [];
     for (const s of ['light', 'dark'] as Scheme[]) {
       const entries = Object.entries(state.theme[s]).flatMap(([k, v]): [string, unknown][] => (k === 'accent' ? [[k, v], ['accentText', v]] : [[k, v]]));
@@ -402,17 +417,23 @@ ${use}`;
 
   /** The controls as the state has them. */
   function controls() {
-    const pace = state.pace[state.view];
+    const para = paceKey() === 'paragraph';
+    const pace = state.pace[paceKey()];
     const choices: Record<string, string> = { view: state.view, size: pace.size, align: state.align, underline: state.underline, highlight: state.highlight, progress: state.progress, place: state.place };
     for (const group of form.querySelectorAll<HTMLElement>('[data-choice]')) {
       for (const b of group.querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.value === choices[group.dataset.choice!]));
     }
     for (const b of form.querySelectorAll<HTMLButtonElement>('[data-sample]')) b.setAttribute('aria-pressed', String(b.dataset.sample === state.sample));
     for (const row of form.querySelectorAll<HTMLElement>('[data-only]')) row.hidden = row.dataset.only !== state.view;
+    if (para) $('row-underline').hidden = true;
     $<HTMLInputElement>('wpm').value = String(pace.wpm);
     $('wpm-out').textContent = `${pace.wpm} wpm`;
-    $<HTMLInputElement>('words').value = String(pace.words);
-    $('words-out').textContent = String(pace.words);
+    // in Flow the slider goes one step past six words, to a paragraph at a time
+    const words = $<HTMLInputElement>('words');
+    words.max = String(state.view === 'flow' ? PARA : PARA - 1);
+    words.value = String(para ? PARA : pace.words);
+    words.setAttribute('aria-valuetext', para ? 'A paragraph at a time' : String(pace.words));
+    $('words-out').textContent = para ? '¶' : String(pace.words);
     $<HTMLSelectElement>('lang').value = state.lang;
     $<HTMLSelectElement>('font').value = state.font;
     if (textarea.value !== state.text) textarea.value = state.text;
@@ -437,7 +458,7 @@ ${use}`;
       const key = group.dataset.choice!;
       const value = b.dataset.value!;
       if (key === 'view') state.view = value as View;
-      else if (key === 'size') state.pace[state.view].size = value;
+      else if (key === 'size') state.pace[paceKey()].size = value;
       else if (key === 'align') state.align = value;
       else if (key === 'underline') state.underline = value;
       else if (key === 'highlight') state.highlight = value;
@@ -451,7 +472,12 @@ ${use}`;
     const input = $<HTMLInputElement>(id);
     // the figure follows the slider; the reader is rebuilt once it is let go
     input.addEventListener('input', () => {
-      state.pace[state.view][id] = Number(input.value);
+      const value = Number(input.value);
+      if (id === 'wpm') state.pace[paceKey()].wpm = value;
+      else {
+        state.para = state.view === 'flow' && value === PARA;
+        if (!state.para) state.pace[state.view].words = value;
+      }
       controls();
       write();
     });
