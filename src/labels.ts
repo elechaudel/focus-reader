@@ -25,6 +25,9 @@ export interface Labels {
   underline: string;
   /** what the Underline button does, for a screen reader */
   underlineLabel: string;
+  highlight: string;
+  /** what the Highlight button does, for a screen reader */
+  highlightLabel: string;
   on: string;
   off: string;
   /** the reading band and the flow, for a screen reader: what they are and their keys */
@@ -85,6 +88,8 @@ export interface Labels {
   alignLabel: string;
   underlineOn: string;
   underlineOff: string;
+  highlightOn: string;
+  highlightOff: string;
   progressOn: string;
   progressOff: string;
   /** the Astro component's button that opens the reader, and the line a reader in the page shows without JavaScript */
@@ -113,6 +118,8 @@ export const LABELS: Labels = {
   alignPivot: 'Pivot',
   underline: 'Underline',
   underlineLabel: 'Underline the words being read',
+  highlight: 'Highlight',
+  highlightLabel: 'Dim the words read and the words ahead',
   on: 'On',
   off: 'Off',
   band: 'Reading band. Space to play or pause, left and right arrows to move by frame, up and down arrows for speed, scroll to move by frame.',
@@ -162,6 +169,8 @@ export const LABELS: Labels = {
   alignLabel: 'Alignment: {align}. Change',
   underlineOn: 'Underline on',
   underlineOff: 'Underline off',
+  highlightOn: 'Highlight on',
+  highlightOff: 'Highlight off, the whole text in ink',
   progressOn: 'Progress shown while it plays',
   progressOff: 'Progress hidden while it plays',
   open: 'Focus reader',

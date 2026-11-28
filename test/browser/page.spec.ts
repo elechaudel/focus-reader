@@ -100,9 +100,10 @@ test.describe('attributes', () => {
   });
 
   test('view="flow" with wpm and words sets Flow\'s pace; Sequence keeps its own', async ({ page }) => {
-    await load(page, 'view=flow&wpm=400&words=4&underline=off');
+    await load(page, 'view=flow&wpm=400&words=4&underline=off&highlight=off');
     let s = await state(page);
     expect([s.view, s.wpm, s.words]).toEqual(['Flow', '400', '4']);
+    expect(await page.evaluate(() => document.querySelector('focus-reader')!.shadowRoot!.querySelector('.fr')!.classList.contains('no-highlight'))).toBe(true);
     expect(await page.evaluate(() => document.querySelector('focus-reader')!.shadowRoot!.querySelector('.fr')!.classList.contains('no-underline'))).toBe(true);
     await act(page, 'view');
     s = await state(page);
@@ -356,6 +357,7 @@ test.describe('persist', () => {
       view: 'flow',
       align: 'center',
       underline: true,
+      highlight: true,
       para: true,
       progress: false,
       paces: {

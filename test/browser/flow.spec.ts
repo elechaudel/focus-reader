@@ -52,6 +52,29 @@ test('Underline off: the words being read only in ink', async ({ page }) => {
   expect(await shadow(page, (r) => getComputedStyle(r.querySelector('.text .under')!).display)).toBe('none');
 });
 
+test('Highlight off: the whole text in the colour of the words being read, headings in the accent', async ({ page }) => {
+  const colours = () =>
+    shadow(page, (r) => {
+      const c = (s: string) => getComputedStyle(r.querySelector(s)!).color;
+      return { now: c('p:not(.h) .w.now'), read: c('p:not(.h) .w.read'), ahead: c('p:not(.h) .w:not(.now):not(.read)'), heading: c('.h .w') };
+    });
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(300);
+  const on = await colours();
+  expect(on.read).not.toBe(on.now);
+  expect(on.ahead).not.toBe(on.now);
+  await act(page, 'highlight');
+  await until(page, (s) => s.live, 'Highlight off, the whole text in ink');
+  expect(await shadow(page, (r) => r.querySelector('[data-act="highlight"]')!.textContent)).toBe('Off');
+  await page.waitForTimeout(300);
+  const off = await colours();
+  expect([off.read, off.ahead]).toEqual([on.now, on.now]);
+  expect(off.heading).toBe(on.heading);
+  // the underline still marks the place
+  expect((await state(page)).bars.length).toBeGreaterThanOrEqual(1);
+});
+
 test('the line being read rests at 38 % of the window', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');

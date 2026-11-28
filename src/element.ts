@@ -325,6 +325,9 @@ dialog button, dialog .seek { touch-action: manipulation; }
 /* the frame's underline: one bar per line, from its first word to its last, spaces included */
 .text .under { position: absolute; height: 0.1em; background: var(--fr-accent); pointer-events: none; }
 .text .h .w.read, .text .h .w.now { color: var(--fr-accent-text); }
+/* Highlight off: the whole text in the colour of the words being read; the underline alone marks the place */
+.no-highlight .text .w { color: var(--fr-ink); }
+.no-highlight .text .h .w { color: var(--fr-accent-text); }
 
 @media (prefers-reduced-motion: reduce) {
   .text, .text .w, [data-view='flow'] .flow, .window .mark { transition: none; }
@@ -362,6 +365,8 @@ const HTML = `
         <button type="button" class="align" data-act="align"></button></span>
       <span class="setting underline-setting"><span data-l="underline"></span>
         <button type="button" class="align" data-act="underline" data-l-label="underlineLabel"></button></span>
+      <span class="setting highlight-setting"><span data-l="highlight"></span>
+        <button type="button" class="align" data-act="highlight" data-l-label="highlightLabel"></button></span>
       <span class="setting"><span data-l="progress"></span>
         <button type="button" class="align" data-act="progress" data-l-label="progressLabel"></button></span>
     </div>
@@ -407,6 +412,8 @@ interface Settings {
   view: View;
   /** Flow: the frame being read underlined, or only in ink */
   underline: boolean;
+  /** Flow: the words ahead faint and the words read a step darker, or the whole text in ink */
+  highlight: boolean;
   /** Flow: a whole paragraph at a time, past six words */
   para: boolean;
   /** the figures and the progress bar stay while it plays, or fade with the labels (and Flow's window grows) */
@@ -418,6 +425,7 @@ interface Settings {
  * - `for`: id of the element whose text it reads; without it, a <template> inside it, else its own content.
  * - `heading`: the title shown at the top. `name`: the label before it (default "Focus reader").
  * - `wpm`, `words` (1–6), `size` (s, m, l, xl), `align` (left, center, pivot): where it starts.
+ * - `underline="off"`, `highlight="off"`: Flow without the frame's underline, or with the whole text in ink.
  * - `progress="on"`: the figures and the progress bar stay while it plays; without it they fade with the labels,
  *   and Flow's window grows over their room.
  * - `modal`: shown only once opened, for a page that opens it from a button of its own.
@@ -479,7 +487,7 @@ export class FocusReader extends HTMLElement {
   #ms: number[] = [];
   #after: number[] = [];
   #i = 0;
-  #s: Settings = { ...PACES.sequence, align: 'left', view: 'sequence', underline: true, para: false, progress: false };
+  #s: Settings = { ...PACES.sequence, align: 'left', view: 'sequence', underline: true, highlight: true, para: false, progress: false };
   /** each view's own pace, the one shown included (kept in step by #set) */
   #paces: Record<PaceKey, Pace> = { sequence: { ...PACES.sequence }, flow: { ...PACES.flow }, paragraph: { ...PACES.paragraph } };
   /** how long the frame on screen has shown, ms, before the last pause: Play goes on from there */
@@ -542,6 +550,7 @@ export class FocusReader extends HTMLElement {
     if (VIEWS.includes(a('view') as View)) s.view = a('view') as View;
     if (ALIGNS.includes(a('align') as Align)) s.align = a('align') as Align;
     if (a('underline') === 'off') s.underline = false;
+    if (a('highlight') === 'off') s.highlight = false;
     if (a('progress') === 'on') s.progress = true;
     else if (a('progress') === 'off') s.progress = false;
     const pace = this.#paces[s.view];
@@ -763,7 +772,7 @@ export class FocusReader extends HTMLElement {
 
   /**
    * The `defaults` attribute, as JSON: where each view starts, as a site sets it for all its readers (the Astro
-   * integration writes it). `{ view, progress, sequence: { wpm, words, size, align }, flow: { wpm, words, size, underline },
+   * integration writes it). `{ view, progress, sequence: { wpm, words, size, align }, flow: { wpm, words, size, underline, highlight },
    * paragraph: { wpm, size } }`, every part optional; anything else is ignored.
    */
   #defaults() {
@@ -781,7 +790,7 @@ export class FocusReader extends HTMLElement {
     if (VIEWS.includes(d.view as View)) s.view = d.view as View;
     if (typeof d.progress === 'boolean') s.progress = d.progress;
     for (const key of [...VIEWS, 'paragraph'] as PaceKey[]) {
-      const p = d[key] as Partial<Pace & { align: Align; underline: boolean }> | undefined;
+      const p = d[key] as Partial<Pace & { align: Align; underline: boolean; highlight: boolean }> | undefined;
       if (!p || typeof p !== 'object') continue;
       const pace = this.#paces[key];
       if (typeof p.wpm === 'number') pace.wpm = clampWpm(p.wpm);
@@ -789,6 +798,7 @@ export class FocusReader extends HTMLElement {
       if (SIZES.includes(p.size as Size)) pace.size = p.size as Size;
       if (key === 'sequence' && ALIGNS.includes(p.align as Align)) s.align = p.align as Align;
       if (key === 'flow' && typeof p.underline === 'boolean') s.underline = p.underline;
+      if (key === 'flow' && typeof p.highlight === 'boolean') s.highlight = p.highlight;
     }
   }
 
@@ -922,6 +932,7 @@ export class FocusReader extends HTMLElement {
     this.#fr.dataset.view = this.#s.view;
     this.#fr.classList.toggle('no-underline', !this.#s.underline);
     this.#fr.classList.toggle('para', this.#byBlock());
+    this.#fr.classList.toggle('no-highlight', !this.#s.highlight);
     this.#fr.classList.toggle('no-progress', !this.#s.progress);
     this.#fit();
     this.#fr.style.setProperty('--marker', `${MARKER[this.#s.view === 'flow' ? 'left' : this.#s.align] * 100}%`);
@@ -1424,6 +1435,8 @@ export class FocusReader extends HTMLElement {
     q('[data-act="view"]').setAttribute('aria-label', this.#t('viewLabel', { view: this.#l[s.view] }));
     q('[data-act="underline"]').textContent = s.underline ? this.#l.on : this.#l.off;
     q('[data-act="underline"]').setAttribute('aria-pressed', String(s.underline));
+    q('[data-act="highlight"]').textContent = s.highlight ? this.#l.on : this.#l.off;
+    q('[data-act="highlight"]').setAttribute('aria-pressed', String(s.highlight));
     q('[data-act="progress"]').textContent = s.progress ? this.#l.on : this.#l.off;
     q('[data-act="progress"]').setAttribute('aria-pressed', String(s.progress));
     q('[data-act="size-"]').disabled = this.#effSize === 's';
@@ -1495,6 +1508,8 @@ export class FocusReader extends HTMLElement {
       }
       case 'underline':
         return this.#set({ underline: !s.underline }, s.underline ? this.#l.underlineOff : this.#l.underlineOn);
+      case 'highlight':
+        return this.#set({ highlight: !s.highlight }, s.highlight ? this.#l.highlightOff : this.#l.highlightOn);
       case 'progress':
         return this.#set({ progress: !s.progress }, s.progress ? this.#l.progressOff : this.#l.progressOn);
       case 'align': {
@@ -1507,7 +1522,7 @@ export class FocusReader extends HTMLElement {
   #store() {
     if (!this.hasAttribute('persist')) return;
     try {
-      localStorage.setItem(STORE, JSON.stringify({ view: this.#s.view, align: this.#s.align, underline: this.#s.underline, para: this.#s.para, progress: this.#s.progress, paces: this.#paces }));
+      localStorage.setItem(STORE, JSON.stringify({ view: this.#s.view, align: this.#s.align, underline: this.#s.underline, highlight: this.#s.highlight, para: this.#s.para, progress: this.#s.progress, paces: this.#paces }));
     } catch {
       /* private mode: nothing kept */
     }
@@ -1519,6 +1534,7 @@ export class FocusReader extends HTMLElement {
       const v = JSON.parse(localStorage.getItem(STORE) ?? '{}');
       if (ALIGNS.includes(v.align)) this.#s.align = v.align;
       if (typeof v.underline === 'boolean') this.#s.underline = v.underline;
+      if (typeof v.highlight === 'boolean') this.#s.highlight = v.highlight;
       if (typeof v.para === 'boolean') this.#s.para = v.para;
       if (typeof v.progress === 'boolean') this.#s.progress = v.progress;
       if (VIEWS.includes(v.view)) this.#s.view = v.view;

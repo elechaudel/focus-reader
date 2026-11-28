@@ -21,7 +21,7 @@ export default defineConfig({
       view: 'sequence', // the view it opens in
       progress: false, // the figures and the progress bar stay while it plays
       sequence: { wpm: 150, words: 1, size: 'm', align: 'left' },
-      flow: { wpm: 300, words: 6, size: 'm', underline: true },
+      flow: { wpm: 300, words: 6, size: 'm', underline: true, highlight: true },
       paragraph: { wpm: 250 }, // Flow, a paragraph at a time
       persist: true, // remember each reader's settings in the browser (default)
       labels: { play: 'Lire', open: 'Lire en mode focus' },
@@ -45,7 +45,7 @@ Every option is optional. A theme value that is not a CSS value stops the build,
 | `view` | The view a reader opens in. |
 | `progress` | Keep the figures and the progress bar while it plays. Default `false`: they fade with the labels, and Flow's text takes their room. |
 | `sequence` | `wpm`, `words`, `size` and `align` of the Sequence view. |
-| `flow` | `wpm`, `words`, `size` and `underline` of the Flow view. |
+| `flow` | `wpm`, `words`, `size`, `underline` and `highlight` of the Flow view. |
 | `paragraph` | `wpm` and `size` of Flow, a paragraph at a time. |
 | `persist` | Remember each reader's settings in the browser. Default `true`. |
 | `labels` | The words of the panel, over the English defaults. See [Labels and languages](../labels/). |
