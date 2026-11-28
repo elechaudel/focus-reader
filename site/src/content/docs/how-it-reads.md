@@ -51,3 +51,5 @@ A screen reader hears play, pause and the settings, never each frame: a text rea
 ## On a phone
 
 Opening asks for full screen and a landscape lock. Android Chrome grants both. Safari on iPhone grants neither, and there the panel covers the window and works upright.
+
+No script can fold Safari's bars, only a scroll of the page by hand. So when they show as the panel opens, a swipe up on it scrolls the page behind, which folds them; the panel then locks, and a swipe goes a frame back or on as everywhere else. Until then the panel says so, with the `barsHint` label. Closing puts the page back where it was.

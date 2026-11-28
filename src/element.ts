@@ -183,6 +183,15 @@ dialog .band, .engaged .band, dialog .flow, .engaged .flow { touch-action: none;
 /* open on a phone: nothing in the panel scrolls, so Safari never brings its bars back */
 dialog, dialog .fr { overscroll-behavior: none; touch-action: none; }
 dialog button, dialog .seek { touch-action: manipulation; }
+/* …unless its bars were showing when it opened (Safari on iPhone, which has no full screen for a page): then a
+   swipe up is left to scroll the page behind, the only thing that folds them, and it locks once they are gone */
+dialog.bars, dialog.bars .fr { overscroll-behavior: auto; touch-action: pan-y; }
+dialog.bars .band, dialog.bars .flow { touch-action: pan-y; }
+.bars-keys { display: none; }
+dialog.bars .touch-keys { display: none; }
+dialog.bars .bars-keys { display: inline; }
+/* the window's height with the browser's bars folded, to tell whether they show (#barsShowing) */
+.lvh { position: fixed; top: 0; left: 0; width: 0; height: 100lvh; visibility: hidden; pointer-events: none; }
 .band:focus-visible .stage { outline: 1px dotted var(--fr-ink); outline-offset: -1px; }
 .playing .band:focus-visible .stage { outline: none; }
 .ruler {
@@ -396,12 +405,13 @@ const HTML = `
     <div class="progress"><input class="seek" type="range" min="0" step="1" data-seek data-l-label="position" /><span class="fill"></span></div>
     <div class="foot fade">
       <button type="button" class="label play" data-act="play" aria-pressed="false"><span data-state></span></button>
-      <span class="label keys"><span class="desk-keys" data-keys></span><span class="touch-keys" data-l="touchKeys"></span></span>
+      <span class="label keys"><span class="desk-keys" data-keys></span><span class="touch-keys" data-l="touchKeys"></span><span class="bars-keys" data-l="barsHint"></span></span>
     </div>
   </div>
   <p class="vh" aria-live="polite" data-live></p>
 </div></div>
 <dialog data-dialog></dialog>
+<span class="lvh" data-lvh aria-hidden="true"></span>
 `;
 
 interface Settings {
@@ -516,6 +526,14 @@ export class FocusReader extends HTMLElement {
   /** a touch drag on the band */
   #drag: { x: number; y: number; lx: number; ly: number; moved: boolean; t: number; v: number } | null = null;
   #fullscreen = false;
+  /**
+   * Open with the browser's bars showing and no full screen to ask for: swipes are left to the page until the
+   * bars fold. Where the page stood when it opened, the room added under it to scroll, and whether it gave up.
+   */
+  #bars = false;
+  #pageY = 0;
+  #spacer: HTMLElement | null = null;
+  #barsGaveUp = false;
   /** Flow's window is grown (playing, Progress off); how far up and down it grows, and its own padding, px */
   #wide = false;
   #grow: [number, number] = [0, 0];
@@ -652,6 +670,12 @@ export class FocusReader extends HTMLElement {
         })
         .catch(() => {});
     }
+    this.#pageY = window.scrollY;
+    this.#barsGaveUp = false;
+    this.#syncBars();
+    window.addEventListener('resize', this.#syncBars);
+    window.visualViewport?.addEventListener('resize', this.#syncBars);
+    window.addEventListener('scroll', this.#syncBars, { passive: true });
     this.#engage(true);
     this.#labels();
     this.#layout();
@@ -676,11 +700,56 @@ export class FocusReader extends HTMLElement {
     this.#dialog.close();
     this.removeAttribute('open');
     document.documentElement.style.removeProperty('overflow');
+    window.removeEventListener('resize', this.#syncBars);
+    window.visualViewport?.removeEventListener('resize', this.#syncBars);
+    window.removeEventListener('scroll', this.#syncBars);
+    this.#bars = false;
+    this.#dialog.classList.remove('bars');
+    // the page back where it was before a swipe scrolled it to fold the bars
+    if (this.#spacer || this.#barsGaveUp || window.scrollY !== this.#pageY) {
+      this.#spacer?.remove();
+      this.#spacer = null;
+      window.scrollTo(0, this.#pageY);
+    }
     this.#labels();
     this.#layout();
     (this.#lastFocus as HTMLElement | null)?.focus?.();
     this.dispatchEvent(new CustomEvent('focusreaderclose', { bubbles: true }));
   }
+
+  /**
+   * Whether the browser's bars take room they could give back: on a touch screen with no full screen for a page
+   * (Safari on iPhone), the window is shorter than it is with the bars folded.
+   */
+  #barsShowing() {
+    if (!coarse() || (document.fullscreenEnabled && !!this.#fr.requestFullscreen)) return false;
+    const large = this.#q('[data-lvh]').offsetHeight;
+    return large > 0 && large - window.innerHeight > 24;
+  }
+
+  /**
+   * Open, the bars showing: no script can fold them, only a scroll of the page by hand. So the page behind is
+   * left to scroll, with room under it if it has none, and a swipe up on the panel scrolls it; once the bars
+   * are gone the panel locks as it does otherwise, and nothing brings them back. Back to it if they come back
+   * (a tap at the top of the screen). If the page has scrolled a good way and they still show, it gives up.
+   */
+  #syncBars = () => {
+    if (!this.#dialog.open) return;
+    if (this.#bars && Math.abs(window.scrollY - this.#pageY) > 400) this.#barsGaveUp = true;
+    const on = !this.#barsGaveUp && this.#barsShowing();
+    if (on === this.#bars) return;
+    this.#bars = on;
+    this.#dialog.classList.toggle('bars', on);
+    const root = document.documentElement;
+    if (!on) return void root.style.setProperty('overflow', 'hidden');
+    root.style.removeProperty('overflow');
+    if (!this.#spacer && root.scrollHeight - window.innerHeight - window.scrollY < 480) {
+      this.#spacer = document.createElement('div');
+      this.#spacer.setAttribute('aria-hidden', 'true');
+      this.#spacer.style.height = '480px';
+      document.body.append(this.#spacer);
+    }
+  };
 
   play() {
     if (this.#playing || !this.#frames.length) return;
@@ -1578,7 +1647,7 @@ export class FocusReader extends HTMLElement {
     this.#dialog.addEventListener(
       'touchmove',
       (e) => {
-        if (e.target !== this.#seek) e.preventDefault();
+        if (e.target !== this.#seek && !this.#bars) e.preventDefault();
       },
       { passive: false },
     );
@@ -1604,7 +1673,8 @@ export class FocusReader extends HTMLElement {
     // a drag on a touch screen moves the text in Flow (paused), or goes a frame back or on every SCROLL_STEP px
     el.addEventListener('pointermove', (e) => {
       const d = this.#drag;
-      if (!d || e.pointerType === 'mouse') return;
+      // while the browser's bars show, a swipe is the page's, to fold them
+      if (!d || e.pointerType === 'mouse' || this.#bars) return;
       if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12) return;
       d.moved = true;
       // Flow follows the finger up and down; Sequence takes the way it mostly goes, left or up being on

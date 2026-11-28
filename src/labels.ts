@@ -65,6 +65,8 @@ export interface Labels {
   keyClose: string;
   /** the same on a touch screen */
   touchKeys: string;
+  /** …while the browser's bars show over the open panel (Safari on iPhone) */
+  barsHint: string;
   /** the door at the top right: in place, and open */
   fullScreen: string;
   fullScreenLabel: string;
@@ -149,6 +151,7 @@ export const LABELS: Labels = {
   keyEscape: 'Esc',
   keyClose: 'close',
   touchKeys: 'Tap to play or pause, swipe for a word',
+  barsHint: 'Swipe up to hide the browser bars',
   fullScreen: 'Full screen',
   fullScreenLabel: 'Open the reader full screen',
   close: 'Close',
