@@ -30,6 +30,7 @@ test.describe('with JavaScript', () => {
     expect(ids).toEqual([
       ['focus-reader-1', 'focus-reader-text-1'],
       ['focus-reader-2', 'other'],
+      ['focus-reader-3', 'other'],
     ]);
     await expect(reader(page, 0)).toBeHidden();
     await expect(page.getByText('Le lecteur a besoin de JavaScript.')).toBeHidden();
@@ -47,6 +48,19 @@ test.describe('with JavaScript', () => {
     // persist, by default
     await page.keyboard.press('ArrowUp');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('focus-reader.v4')!).paces.sequence.wpm)).toBe(225);
+  });
+
+  test('a reader\'s own settings, over the integration\'s: Flow a paragraph at a time, underline, highlight, progress', async ({ page }) => {
+    const attrs = await reader(page, 2).evaluate((el) => ['view', 'words', 'underline', 'highlight', 'progress', 'persist'].map((n) => el.getAttribute(n)));
+    expect(attrs).toEqual(['flow', 'paragraph', 'off', 'off', 'on', null]);
+    await reader(page, 2).evaluate((el) => (el as HTMLElement & { open(): void }).open());
+    const shown = await inside(page, 2, (r) => {
+      const fr = r.querySelector('.fr')!;
+      return [r.querySelector('[data-words]')!.textContent, ...['no-underline', 'no-highlight', 'no-progress'].map((c) => fr.classList.contains(c))];
+    });
+    expect(shown).toEqual(['¶', true, true, false]);
+    // no button of its own: the page opens it
+    await expect(page.locator('[data-focus-reader-open="focus-reader-3"]')).toHaveCount(0);
   });
 
   test('the reader in place fills its box', async ({ page }) => {

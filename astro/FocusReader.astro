@@ -3,10 +3,11 @@
 // the article (which stays in the page as it is); or it reads the element `for` names. By default the reader is
 // hidden until opened, from a button the component adds, which shows only once the script runs: without
 // JavaScript, the article reads as it is and nothing else shows. `inline` sets the reader in the page instead,
-// filling its box; without JavaScript it shows one line saying so.
+// filling its box; without JavaScript it shows one line saying so. The settings it opens with (view, wpm, words,
+// size, align, underline, highlight, progress) are the integration's, unless given here for this reader.
 import config from './config.ts';
 import { nextId } from './ids.ts';
-import type { View } from '../src/element.ts';
+import type { Align, Size, View } from '../src/element.ts';
 import 'virtual:focus-reader/theme.css';
 
 interface Props {
@@ -22,6 +23,19 @@ interface Props {
   button?: string | false;
   /** the view it opens in, over the integration's */
   view?: View;
+  /** the pace of the view it opens in, over the integration's: words per minute (100 to 800) */
+  wpm?: number;
+  /** words per frame (1 to 6); in Flow, 'paragraph' for a paragraph at a time */
+  words?: number | 'paragraph';
+  size?: Size;
+  /** where the eye rests in Sequence */
+  align?: Align;
+  /** in Flow, the frame being read underlined in the accent */
+  underline?: boolean;
+  /** in Flow, the words ahead faint and the words read a step darker */
+  highlight?: boolean;
+  /** the figures and the progress bar stay while it plays */
+  progress?: boolean;
   /** the language it reads in, if not the page's */
   lang?: string;
   /** remember the settings in this browser, over the integration's */
@@ -31,7 +45,25 @@ interface Props {
   class?: string;
 }
 
-const { for: target, heading, name, inline = false, button, view, lang, persist = config.persist, id, class: className } = Astro.props;
+const {
+  for: target,
+  heading,
+  name,
+  inline = false,
+  button,
+  view,
+  wpm,
+  words,
+  size,
+  align,
+  underline,
+  highlight,
+  progress,
+  lang,
+  persist = config.persist,
+  id,
+  class: className,
+} = Astro.props;
 const wraps = Astro.slots.has('default');
 const n = nextId(Astro.request);
 const textId = target ?? `focus-reader-text-${n}`;
@@ -39,6 +71,8 @@ const readerId = id ?? `focus-reader-${n}`;
 const label = button === false ? null : (button ?? config.open);
 // on a custom element Astro writes false as "false": a flag is there, empty, or not at all
 const flag = (on: boolean) => (on ? '' : undefined);
+// a setting given, as the element reads it ("on" or "off"); not given, the integration's
+const onOff = (on?: boolean) => (on === undefined ? undefined : on ? 'on' : 'off');
 ---
 
 {
@@ -63,6 +97,13 @@ const flag = (on: boolean) => (on ? '' : undefined);
   name={name}
   modal={flag(!inline)}
   view={view}
+  wpm={wpm}
+  words={words}
+  size={size}
+  align={align}
+  underline={onOff(underline)}
+  highlight={onOff(highlight)}
+  progress={onOff(progress)}
   lang={lang}
   persist={flag(persist)}
   defaults={config.defaults}

@@ -437,7 +437,8 @@ interface Settings {
  * - `for`: id of the element whose text it reads; without it, a <template> inside it, else its own content.
  * - `heading`: the title shown at the top. `name`: the label before it (default "Focus reader").
  * - `wpm`, `words` (1–6), `size` (s, m, l, xl), `align` (left, center, pivot): where it starts.
- * - `underline="off"`, `highlight="off"`: Flow without the frame's underline, or with the whole text in ink.
+ * - `underline="off"`, `highlight="off"`: Flow without the frame's underline, or with the whole text in ink;
+ *   `on`, the default, writes over `defaults`.
  * - `progress="on"`: the figures and the progress bar stay while it plays; without it they fade with the labels,
  *   and Flow's window grows over their room.
  * - `modal`: shown only once opened, for a page that opens it from a button of its own.
@@ -570,7 +571,9 @@ export class FocusReader extends HTMLElement {
     if (VIEWS.includes(a('view') as View)) s.view = a('view') as View;
     if (ALIGNS.includes(a('align') as Align)) s.align = a('align') as Align;
     if (a('underline') === 'off') s.underline = false;
+    else if (a('underline') === 'on') s.underline = true;
     if (a('highlight') === 'off') s.highlight = false;
+    else if (a('highlight') === 'on') s.highlight = true;
     if (a('progress') === 'on') s.progress = true;
     else if (a('progress') === 'off') s.progress = false;
     // words="paragraph", starting in Flow: a paragraph at a time, which has a pace of its own; a number goes back

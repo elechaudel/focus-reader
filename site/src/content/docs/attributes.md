@@ -25,8 +25,8 @@ A reader with only plain text inside it reads that text: a blank line separates 
 |---|---|---|
 | `view` | `sequence`, `flow` | The view it starts in. Sequence, the default, shows one frame at a time on a band. Flow shows the whole text with the frame being read marked, moving up a line at a time. The attribute reflects the view shown, and changing it switches. |
 | `align` | `left`, `center`, `pivot` | In Sequence, where the words line up: on a marker at the left, in the centre like subtitles, or on the recognition point of the word as Spritz does. |
-| `underline` | `off` | In Flow, the words being read only in ink, without the accent's underline. A setting of the panel too. |
-| `highlight` | `off` | In Flow, the whole text in the colour of the words being read, instead of the words ahead faint and the words read a step darker. The underline alone then marks the place. A setting of the panel too. |
+| `underline` | `off`, `on` | `off`: in Flow, the words being read only in ink, without the accent's underline. A setting of the panel too. `on` is the default, to write over a site's `defaults`. |
+| `highlight` | `off` | In Flow, the whole text in the colour of the words being read, instead of the words ahead faint and the words read a step darker. The underline alone then marks the place. A setting of the panel too. `on` is the default, to write over a site's `defaults`. |
 
 ## While it plays
 
