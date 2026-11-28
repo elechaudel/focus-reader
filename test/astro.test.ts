@@ -18,7 +18,7 @@ test('readerConfig: the views\' settings as the `defaults` attribute, in JSON', 
     view: 'flow',
     progress: true,
     sequence: { wpm: 200, words: 2, size: 'l', align: 'pivot' },
-    flow: { underline: false },
+    flow: { words: 'paragraph', underline: false },
     paragraph: {},
     persist: false,
   });
@@ -27,7 +27,7 @@ test('readerConfig: the views\' settings as the `defaults` attribute, in JSON', 
     view: 'flow',
     progress: true,
     sequence: { wpm: 200, words: 2, size: 'l', align: 'pivot' },
-    flow: { underline: false },
+    flow: { words: 'paragraph', underline: false },
   });
 });
 

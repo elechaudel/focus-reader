@@ -573,9 +573,14 @@ export class FocusReader extends HTMLElement {
     if (a('highlight') === 'off') s.highlight = false;
     if (a('progress') === 'on') s.progress = true;
     else if (a('progress') === 'off') s.progress = false;
-    const pace = this.#paces[s.view];
+    // words="paragraph", starting in Flow: a paragraph at a time, which has a pace of its own; a number goes back
+    // to frames, over a site's defaults
+    const words = a('words');
+    if (s.view === 'flow' && words === 'paragraph') s.para = true;
+    else if (s.view === 'flow' && Number(words)) s.para = false;
+    const pace = this.#paces[this.#paceKey()];
     pace.wpm = clampWpm(Number(a('wpm')) || pace.wpm);
-    pace.words = clampWords(Number(a('words')) || pace.words);
+    if (!this.#byBlock()) pace.words = clampWords(Number(words) || pace.words);
     if (SIZES.includes(a('size') as Size)) pace.size = a('size') as Size;
     if (this.hasAttribute('persist')) this.#restore();
     Object.assign(s, this.#paces[this.#paceKey()]);
@@ -844,7 +849,8 @@ export class FocusReader extends HTMLElement {
   /**
    * The `defaults` attribute, as JSON: where each view starts, as a site sets it for all its readers (the Astro
    * integration writes it). `{ view, progress, sequence: { wpm, words, size, align }, flow: { wpm, words, size, underline, highlight },
-   * paragraph: { wpm, size } }`, every part optional; anything else is ignored.
+   * paragraph: { wpm, size } }`, every part optional; anything else is ignored. Flow's `words` can be "paragraph":
+   * it then opens a paragraph at a time.
    */
   #defaults() {
     const attr = this.getAttribute('defaults');
@@ -866,6 +872,8 @@ export class FocusReader extends HTMLElement {
       const pace = this.#paces[key];
       if (typeof p.wpm === 'number') pace.wpm = clampWpm(p.wpm);
       if (typeof p.words === 'number' && key !== 'paragraph') pace.words = clampWords(p.words);
+      // Flow opens a paragraph at a time
+      if (key === 'flow' && (p.words as unknown) === 'paragraph') s.para = true;
       if (SIZES.includes(p.size as Size)) pace.size = p.size as Size;
       if (key === 'sequence' && ALIGNS.includes(p.align as Align)) s.align = p.align as Align;
       if (key === 'flow' && typeof p.underline === 'boolean') s.underline = p.underline;

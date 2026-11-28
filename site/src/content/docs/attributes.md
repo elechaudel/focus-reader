@@ -41,7 +41,7 @@ In Flow, the panel's Words setting goes on past six to ¶: a whole paragraph at 
 | Attribute | Values | |
 |---|---|---|
 | `wpm` | 100 to 800 | Words per minute. |
-| `words` | 1 to 6 | Words per frame. |
+| `words` | 1 to 6, `paragraph` | Words per frame. In Flow, `paragraph` starts a whole paragraph at a time; `wpm` and `size` are then that mode's own. |
 | `size` | `s`, `m`, `l`, `xl` | The size of the text. |
 
 These three set the pace of the view the reader starts in. Each view keeps its own: Sequence starts at 150 wpm, one word, M; Flow at 300 wpm, six words, M.

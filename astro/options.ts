@@ -58,7 +58,8 @@ export interface FocusReaderOptions {
   /** the figures and the progress bar stay while it plays (default false: they fade with the labels) */
   progress?: boolean;
   sequence?: Pace & { align?: Align };
-  flow?: Pace & { underline?: boolean; highlight?: boolean };
+  /** `words: 'paragraph'`: Flow opens a paragraph at a time, at the pace `paragraph` sets */
+  flow?: Omit<Pace, 'words'> & { words?: number | 'paragraph'; underline?: boolean; highlight?: boolean };
   /** Flow, a paragraph at a time */
   paragraph?: Pick<Pace, 'wpm' | 'size'>;
   /** remember each reader's settings in the browser (default true) */
