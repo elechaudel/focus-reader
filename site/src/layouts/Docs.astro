@@ -4,6 +4,7 @@
 import type { CollectionEntry } from 'astro:content';
 import Base from './Base.astro';
 import { docPages } from '../lib/docs';
+import { markdownPath } from '../lib/llms';
 import { GITHUB, url } from '../lib/url';
 
 interface Props {
@@ -19,6 +20,7 @@ const n = (k: number) => String(k + 1).padStart(2, '0');
 ---
 
 <Base title={page.data.title} description={page.data.description}>
+  <link slot="head" rel="alternate" type="text/markdown" href={url(markdownPath(page))} title={`${page.data.title}, as Markdown`} />
   <div class="column docs">
     <aside>
       <details class="contents" open>
@@ -65,6 +67,8 @@ const n = (k: number) => String(k + 1).padStart(2, '0');
         }
       </nav>
       <p class="edit type-label">
+        <a href={url(markdownPath(page))}>This page as Markdown</a>
+        <span aria-hidden="true"> · </span>
         <a href={`${GITHUB}/edit/main/site/src/content/docs/${page.id}.md`} target="_blank" rel="noopener">Edit this page on GitHub ↗</a>
       </p>
     </article>
