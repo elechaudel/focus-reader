@@ -129,6 +129,30 @@ test('Progress on: the window keeps its size while it plays, the figures under i
   expect(await shadow(page, (r) => getComputedStyle(r.querySelector('.figure')!).opacity)).toBe('1');
 });
 
+test('the settings folded away: the window still grows to the panel\'s edges, and a move brings the button back', async ({ page }) => {
+  await act(page, 'settings');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Space');
+  await until(page, (s) => s.quiet, true);
+  await page.waitForTimeout(700);
+  const at = () =>
+    shadow(page, (r) => {
+      const [fr, win] = [r.querySelector('.fr')!.getBoundingClientRect(), r.querySelector('.window')!.getBoundingClientRect()];
+      return { top: Math.round(win.top - fr.top), bottom: Math.round(fr.bottom - win.bottom), cog: getComputedStyle(r.querySelector('.top')!).opacity };
+    });
+  const playing = await at();
+  expect(playing.top).toBeLessThan(80);
+  expect(playing.bottom).toBeLessThan(80);
+  expect(playing.cog).toBe('0');
+  await page.mouse.move(100, 100);
+  await page.mouse.move(200, 200);
+  await expect.poll(async () => (await at()).cog).toBe('1');
+  expect(await shadow(page, (r) => getComputedStyle(r.querySelector('.settings')!).display)).toBe('none');
+  await act(page, 'settings');
+  await until(page, (s) => s.live, 'Settings shown');
+  expect(await shadow(page, (r) => getComputedStyle(r.querySelector('.settings')!).display)).not.toBe('none');
+});
+
 test('← → go a frame back and on', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   const a = (await state(page)).now!;

@@ -4,7 +4,7 @@
 // hidden until opened, from a button the component adds, which shows only once the script runs: without
 // JavaScript, the article reads as it is and nothing else shows. `inline` sets the reader in the page instead,
 // filling its box; without JavaScript it shows one line saying so. The settings it opens with (view, wpm, words,
-// size, align, underline, highlight, progress) are the integration's, unless given here for this reader.
+// size, align, underline, highlight, progress, settings) are the integration's, unless given here for this reader.
 import config from './config.ts';
 import { nextId } from './ids.ts';
 import type { Align, Size, View } from '../src/element.ts';
@@ -36,6 +36,8 @@ interface Props {
   highlight?: boolean;
   /** the figures and the progress bar stay while it plays */
   progress?: boolean;
+  /** the settings show under the title; false folds them away behind the Settings button */
+  settings?: boolean;
   /** the language it reads in, if not the page's */
   lang?: string;
   /** remember the settings in this browser, over the integration's */
@@ -59,6 +61,7 @@ const {
   underline,
   highlight,
   progress,
+  settings,
   lang,
   persist = config.persist,
   id,
@@ -104,6 +107,7 @@ const onOff = (on?: boolean) => (on === undefined ? undefined : on ? 'on' : 'off
   underline={onOff(underline)}
   highlight={onOff(highlight)}
   progress={onOff(progress)}
+  settings={onOff(settings)}
   lang={lang}
   persist={flag(persist)}
   defaults={config.defaults}

@@ -17,6 +17,7 @@ test('readerConfig: the views\' settings as the `defaults` attribute, in JSON', 
   const c = readerConfig({
     view: 'flow',
     progress: true,
+    settings: false,
     sequence: { wpm: 200, words: 2, size: 'l', align: 'pivot' },
     flow: { words: 'paragraph', underline: false },
     paragraph: {},
@@ -26,6 +27,7 @@ test('readerConfig: the views\' settings as the `defaults` attribute, in JSON', 
   assert.deepEqual(JSON.parse(c.defaults!), {
     view: 'flow',
     progress: true,
+    settings: false,
     sequence: { wpm: 200, words: 2, size: 'l', align: 'pivot' },
     flow: { words: 'paragraph', underline: false },
   });

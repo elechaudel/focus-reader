@@ -50,15 +50,15 @@ test.describe('with JavaScript', () => {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('focus-reader.v4')!).paces.sequence.wpm)).toBe(225);
   });
 
-  test('a reader\'s own settings, over the integration\'s: Flow a paragraph at a time, underline, highlight, progress', async ({ page }) => {
-    const attrs = await reader(page, 2).evaluate((el) => ['view', 'words', 'underline', 'highlight', 'progress', 'persist'].map((n) => el.getAttribute(n)));
-    expect(attrs).toEqual(['flow', 'paragraph', 'off', 'off', 'on', null]);
+  test('a reader\'s own settings, over the integration\'s: Flow a paragraph at a time, underline, highlight, progress, settings', async ({ page }) => {
+    const attrs = await reader(page, 2).evaluate((el) => ['view', 'words', 'underline', 'highlight', 'progress', 'settings', 'persist'].map((n) => el.getAttribute(n)));
+    expect(attrs).toEqual(['flow', 'paragraph', 'off', 'off', 'on', 'off', null]);
     await reader(page, 2).evaluate((el) => (el as HTMLElement & { open(): void }).open());
     const shown = await inside(page, 2, (r) => {
       const fr = r.querySelector('.fr')!;
-      return [r.querySelector('[data-words]')!.textContent, ...['no-underline', 'no-highlight', 'no-progress'].map((c) => fr.classList.contains(c))];
+      return [r.querySelector('[data-words]')!.textContent, ...['no-underline', 'no-highlight', 'no-progress', 'no-settings'].map((c) => fr.classList.contains(c))];
     });
-    expect(shown).toEqual(['¶', true, true, false]);
+    expect(shown).toEqual(['¶', true, true, false, true]);
     // no button of its own: the page opens it
     await expect(page.locator('[data-focus-reader-open="focus-reader-3"]')).toHaveCount(0);
   });

@@ -32,7 +32,7 @@ Things to get right when writing code with it:
 
 - The element is \`<focus-reader>\`. \`for\` is the id of the element whose text it reads; without it, it reads a \`<template>\` inside it, or its own content.
 - \`modal\` keeps it hidden until \`open()\` is called. Without \`modal\` it sits in the page and fills its box, whose size the page sets.
-- Its settings are attributes read once, when it joins the page: \`view\` (\`sequence\` or \`flow\`), \`wpm\` (100 to 800), \`words\` (1 to 6, or \`paragraph\` in Flow), \`size\` (\`s\`, \`m\`, \`l\`, \`xl\`), \`align\`, \`underline\`, \`highlight\`, \`progress\`, \`persist\`.
+- Its settings are attributes read once, when it joins the page: \`view\` (\`sequence\` or \`flow\`), \`wpm\` (100 to 800), \`words\` (1 to 6, or \`paragraph\` in Flow), \`size\` (\`s\`, \`m\`, \`l\`, \`xl\`), \`align\`, \`underline\`, \`highlight\`, \`progress\`, \`settings\`, \`persist\`.
 - Colours and fonts are CSS custom properties named \`--fr-*\`, set on the element or around it. Its words are the \`labels\` attribute, as JSON.
 - With Astro 7: \`focusReader()\` from \`focus-reader/astro\` in \`integrations\`, and the \`FocusReader\` component from \`focus-reader/astro/FocusReader.astro\` around an article.
 

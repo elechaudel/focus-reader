@@ -33,6 +33,7 @@ A reader with only plain text inside it reads that text: a blank line separates 
 | Attribute | Values | |
 |---|---|---|
 | `progress` | `on`, `off` | `on` keeps the figures and the progress bar in sight while it plays. Without it they fade with the labels, and in Flow the text takes their room. A setting of the panel too. `off` is the default, to write over a site's `defaults`. |
+| `settings` | `on`, `off` | `off` folds the settings away behind the Settings button of the title's bar, paused or playing. The reader brings them back with it. `on` is the default, to write over a site's `defaults`. |
 
 In Flow, the panel's Words setting goes on past six to ¶: a whole paragraph at a time, with a pace line in the margin and a pace of its own (250 wpm).
 
@@ -64,12 +65,12 @@ These three set the pace of the view the reader starts in. Each view keeps its o
 ```html
 <focus-reader
   for="article-body"
-  defaults='{"view": "flow", "progress": false, "sequence": {"wpm": 200, "words": 1, "size": "m", "align": "left"}, "flow": {"wpm": 300, "words": 6, "size": "m", "underline": true, "highlight": true}, "paragraph": {"wpm": 250}}'
+  defaults='{"view": "flow", "progress": false, "settings": true, "sequence": {"wpm": 200, "words": 1, "size": "m", "align": "left"}, "flow": {"wpm": 300, "words": 6, "size": "m", "underline": true, "highlight": true}, "paragraph": {"wpm": 250}}'
 ></focus-reader>
 ```
 
 Every part of `defaults` is optional. Three things can set where a reader starts, and the later one wins:
 
 1. `defaults`, the site's;
-2. `view`, `align`, `underline`, `highlight`, `progress`, `wpm`, `words` and `size`, this reader's, for the view it starts in;
+2. `view`, `align`, `underline`, `highlight`, `progress`, `settings`, `wpm`, `words` and `size`, this reader's, for the view it starts in;
 3. what `persist` kept, the person's own.

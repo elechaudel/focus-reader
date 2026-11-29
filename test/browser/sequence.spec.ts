@@ -62,6 +62,37 @@ test('the figures and the progress bar fade with the labels while it plays, unle
   expect(await shown()).toEqual(['1', '1']);
 });
 
+test('the Settings button folds the settings away, paused and playing; it fades with the labels, as the door does', async ({ page }) => {
+  const seen = () =>
+    page.evaluate(() => {
+      const r = document.querySelector('focus-reader')!.shadowRoot!;
+      const o = (s: string) => getComputedStyle(r.querySelector(s)!).opacity;
+      return { settings: getComputedStyle(r.querySelector('.settings')!).display !== 'none', cog: o('.cog'), title: o('.title'), door: o('.door') };
+    });
+  // the settings showing: the button fades with the rest
+  await page.keyboard.press('Space');
+  await until(page, (s) => s.quiet, true);
+  await expect.poll(seen).toEqual({ settings: true, cog: '0', title: '0', door: '0' });
+  await page.keyboard.press('Space');
+  const band = await box(page, '.band');
+  await act(page, 'settings');
+  await until(page, (s) => s.live, 'Settings hidden');
+  expect((await seen()).settings).toBe(false);
+  // the band has the room they left, and stays where it was in it
+  expect((await box(page, '.band')).y).toBeLessThan(band.y);
+  // folded away, they stay away paused and playing
+  await page.keyboard.press('Space');
+  await until(page, (s) => s.quiet, true);
+  await expect.poll(seen).toEqual({ settings: false, cog: '0', title: '0', door: '0' });
+  await page.mouse.move(100, 100);
+  await page.mouse.move(200, 200);
+  await expect.poll(seen).toEqual({ settings: false, cog: '1', title: '1', door: '1' });
+  await page.keyboard.press('Space');
+  await act(page, 'settings');
+  await until(page, (s) => s.live, 'Settings shown');
+  expect((await seen()).settings).toBe(true);
+});
+
 test('k plays and pauses too', async ({ page }) => {
   await page.keyboard.press('k');
   await until(page, (s) => s.state, 'Reading');

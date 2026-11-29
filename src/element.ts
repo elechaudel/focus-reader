@@ -11,7 +11,8 @@
 // reading band between two rulers, and at the bottom what has been read, what is left and how long it takes at
 // this pace. While it plays, the labels and controls fade out after a moment and come back on a move, a tap or
 // a key; so do the figures and the progress bar unless Progress is on, and Flow's rulers then move out to the
-// panel's edges, the text taking the room. It sits in the page where it is (inline) and opens to a full-window panel (`open()`), a modal dialog:
+// panel's edges, the text taking the room. The Settings button in the title's bar folds the settings away: they
+// then stay away, paused or playing, until it brings them back. It sits in the page where it is (inline) and opens to a full-window panel (`open()`), a modal dialog:
 // the page behind is inert, Escape closes it. On a phone it also asks for full screen and a landscape lock,
 // which Android Chrome grants and Safari on iPhone does not: there the panel covers the window and works
 // upright too, and a swipe up folds Safari's bars if they show (#syncBars).
@@ -157,8 +158,16 @@ dialog .fr::after {
 /* name="": no label at all, cell included (the Feed's loop has its own badge there) */
 .name:empty { display: none; }
 .title { flex: 1; min-width: 0; text-align: right; color: var(--fr-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.door { flex: none; padding: 6px 10px; border: 1px solid var(--fr-ink); color: var(--fr-ink); }
-.door:hover, .step:hover, .play:hover, .align:hover { color: var(--fr-accent-text); }
+.door, .cog { flex: none; padding: 6px 10px; border: 1px solid var(--fr-ink); color: var(--fr-ink); }
+/* Settings: a gear and the word (the gear alone on a small panel) */
+.cog { display: inline-flex; align-items: center; gap: 6px; margin-right: -8px; }
+/* drawn, not the character (U+2699): that one comes from another font on each system, at another height in
+   each, and as an emoji on some */
+.cog .gear { flex: none; width: 13px; height: 13px; }
+.no-settings .settings { display: none; }
+/* …and in Flow the line under the title too: the window's own ruler comes right after */
+.no-settings[data-view='flow'] .top .rule { display: none; }
+.door:hover, .cog:hover, .step:hover, .play:hover, .align:hover { color: var(--fr-accent-text); }
 .rule { height: 1px; background: var(--fr-ink); }
 .settings { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 .setting { display: flex; align-items: center; gap: 6px; }
@@ -267,6 +276,8 @@ dialog.bars .bars-keys { display: inline; }
 
 /* small panels: fewer words around the band */
 @container (max-width: 560px) {
+  .cog { padding: 6px 8px; }
+  .cog .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .figure { font-size: 22px; }
   .stats { gap: 8px; }
   .keys { display: none; }
@@ -351,13 +362,14 @@ dialog.bars .bars-keys { display: inline; }
 const HTML = `
 <div class="slot"><div class="fr" part="panel">
   <div class="top">
-    <div class="bar fade">
-      <span class="label name" data-name></span>
-      <span class="label title" data-title></span>
-      <button type="button" class="label door" data-door></button>
+    <div class="bar">
+      <span class="label name fade" data-name></span>
+      <span class="label title fade" data-title></span>
+      <button type="button" class="label cog fade" data-act="settings" aria-expanded="true" aria-controls="fr-settings"><svg class="gear" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor"><circle cx="8" cy="8" r="6.25" stroke-width="2.5" stroke-dasharray="2.454" stroke-dashoffset="1.227"/><circle cx="8" cy="8" r="4" stroke-width="2"/></svg><span class="word" data-l="settings"></span></button>
+      <button type="button" class="label door fade" data-door></button>
     </div>
     <div class="rule fade"></div>
-    <div class="settings label fade" role="group" data-l-label="settings">
+    <div class="settings label fade" id="fr-settings" role="group" data-l-label="settings">
       <span class="setting"><span data-l="view"></span>
         <button type="button" class="align" data-act="view"></button></span>
       <span class="setting"><span id="l-wpm" data-l="speed"></span>
@@ -430,6 +442,8 @@ interface Settings {
   para: boolean;
   /** the figures and the progress bar stay while it plays, or fade with the labels (and Flow's window grows) */
   progress: boolean;
+  /** the settings show under the title, or are folded away behind the Settings button */
+  settings: boolean;
 }
 
 /**
@@ -441,6 +455,7 @@ interface Settings {
  *   `on`, the default, writes over `defaults`.
  * - `progress="on"`: the figures and the progress bar stay while it plays; without it they fade with the labels,
  *   and Flow's window grows over their room.
+ * - `settings="off"`: the settings folded away behind the Settings button.
  * - `modal`: shown only once opened, for a page that opens it from a button of its own.
  * - `persist`: remember the settings in this browser.
  * - `labels`: the words it shows and says, as JSON (or the `labels` property), over the English defaults.
@@ -500,7 +515,7 @@ export class FocusReader extends HTMLElement {
   #ms: number[] = [];
   #after: number[] = [];
   #i = 0;
-  #s: Settings = { ...PACES.sequence, align: 'left', view: 'sequence', underline: true, highlight: true, para: false, progress: false };
+  #s: Settings = { ...PACES.sequence, align: 'left', view: 'sequence', underline: true, highlight: true, para: false, progress: false, settings: true };
   /** each view's own pace, the one shown included (kept in step by #set) */
   #paces: Record<PaceKey, Pace> = { sequence: { ...PACES.sequence }, flow: { ...PACES.flow }, paragraph: { ...PACES.paragraph } };
   /** how long the frame on screen has shown, ms, before the last pause: Play goes on from there */
@@ -576,6 +591,8 @@ export class FocusReader extends HTMLElement {
     else if (a('highlight') === 'on') s.highlight = true;
     if (a('progress') === 'on') s.progress = true;
     else if (a('progress') === 'off') s.progress = false;
+    if (a('settings') === 'off') s.settings = false;
+    else if (a('settings') === 'on') s.settings = true;
     // words="paragraph", starting in Flow: a paragraph at a time, which has a pace of its own; a number goes back
     // to frames, over a site's defaults
     const words = a('words');
@@ -851,7 +868,7 @@ export class FocusReader extends HTMLElement {
 
   /**
    * The `defaults` attribute, as JSON: where each view starts, as a site sets it for all its readers (the Astro
-   * integration writes it). `{ view, progress, sequence: { wpm, words, size, align }, flow: { wpm, words, size, underline, highlight },
+   * integration writes it). `{ view, progress, settings, sequence: { wpm, words, size, align }, flow: { wpm, words, size, underline, highlight },
    * paragraph: { wpm, size } }`, every part optional; anything else is ignored. Flow's `words` can be "paragraph":
    * it then opens a paragraph at a time.
    */
@@ -869,6 +886,7 @@ export class FocusReader extends HTMLElement {
     const s = this.#s;
     if (VIEWS.includes(d.view as View)) s.view = d.view as View;
     if (typeof d.progress === 'boolean') s.progress = d.progress;
+    if (typeof d.settings === 'boolean') s.settings = d.settings;
     for (const key of [...VIEWS, 'paragraph'] as PaceKey[]) {
       const p = d[key] as Partial<Pace & { align: Align; underline: boolean; highlight: boolean }> | undefined;
       if (!p || typeof p !== 'object') continue;
@@ -1016,6 +1034,7 @@ export class FocusReader extends HTMLElement {
     this.#fr.classList.toggle('para', this.#byBlock());
     this.#fr.classList.toggle('no-highlight', !this.#s.highlight);
     this.#fr.classList.toggle('no-progress', !this.#s.progress);
+    this.#fr.classList.toggle('no-settings', !this.#s.settings);
     this.#fit();
     this.#fr.style.setProperty('--marker', `${MARKER[this.#s.view === 'flow' ? 'left' : this.#s.align] * 100}%`);
     if (this.#s.view === 'flow') {
@@ -1521,6 +1540,7 @@ export class FocusReader extends HTMLElement {
     q('[data-act="highlight"]').setAttribute('aria-pressed', String(s.highlight));
     q('[data-act="progress"]').textContent = s.progress ? this.#l.on : this.#l.off;
     q('[data-act="progress"]').setAttribute('aria-pressed', String(s.progress));
+    q('[data-act="settings"]').setAttribute('aria-expanded', String(s.settings));
     q('[data-act="size-"]').disabled = this.#effSize === 's';
     q('[data-act="size+"]').disabled = this.#effSize === 'xl';
   }
@@ -1594,6 +1614,8 @@ export class FocusReader extends HTMLElement {
         return this.#set({ highlight: !s.highlight }, s.highlight ? this.#l.highlightOff : this.#l.highlightOn);
       case 'progress':
         return this.#set({ progress: !s.progress }, s.progress ? this.#l.progressOff : this.#l.progressOn);
+      case 'settings':
+        return this.#set({ settings: !s.settings }, s.settings ? this.#l.settingsOff : this.#l.settingsOn);
       case 'align': {
         const align = ALIGNS[(ALIGNS.indexOf(s.align) + 1) % ALIGNS.length];
         return this.#set({ align }, this.#t('alignSaid', { align: this.#l[ALIGN_LABEL[align]].toLocaleLowerCase(this.#lang()) }));
@@ -1604,7 +1626,7 @@ export class FocusReader extends HTMLElement {
   #store() {
     if (!this.hasAttribute('persist')) return;
     try {
-      localStorage.setItem(STORE, JSON.stringify({ view: this.#s.view, align: this.#s.align, underline: this.#s.underline, highlight: this.#s.highlight, para: this.#s.para, progress: this.#s.progress, paces: this.#paces }));
+      localStorage.setItem(STORE, JSON.stringify({ view: this.#s.view, align: this.#s.align, underline: this.#s.underline, highlight: this.#s.highlight, para: this.#s.para, progress: this.#s.progress, settings: this.#s.settings, paces: this.#paces }));
     } catch {
       /* private mode: nothing kept */
     }
@@ -1619,6 +1641,7 @@ export class FocusReader extends HTMLElement {
       if (typeof v.highlight === 'boolean') this.#s.highlight = v.highlight;
       if (typeof v.para === 'boolean') this.#s.para = v.para;
       if (typeof v.progress === 'boolean') this.#s.progress = v.progress;
+      if (typeof v.settings === 'boolean') this.#s.settings = v.settings;
       if (VIEWS.includes(v.view)) this.#s.view = v.view;
       for (const view of [...VIEWS, 'paragraph'] as PaceKey[]) {
         const p = v.paces?.[view];
