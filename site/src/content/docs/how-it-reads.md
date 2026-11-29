@@ -46,6 +46,10 @@ Labels and controls fade out at once on Play, then two seconds after a move, a t
 
 The panel's Progress setting, or the `progress="on"` attribute, keeps the figures and the progress bar in sight while it plays, in both views. Flow's window then keeps its size.
 
+## The Settings button
+
+The Settings button, in the title's bar, folds the settings away and brings them back. Folded away, they stay away, paused or playing: a scroll or a move brings back the title and the controls at the bottom, and no longer a row of settings over the text. The button fades and comes back with the title, as Full screen does. On a narrow panel the button is its gear alone. The `settings="off"` attribute opens a reader that way.
+
 A screen reader hears play, pause and the settings, never each frame: a text read aloud a word at a time by a screen reader would be no way to read it. The article itself is still in the page for that.
 
 ## On a phone

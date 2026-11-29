@@ -132,6 +132,36 @@ test.describe('attributes', () => {
     expect(await off()).toBe(true);
   });
 
+  test('settings="off", or `settings` in defaults, folds the settings away behind the Settings button', async ({ page }) => {
+    const shown = () =>
+      page.evaluate(() => {
+        const r = document.querySelector('focus-reader')!.shadowRoot!;
+        return [getComputedStyle(r.querySelector('.settings')!).display !== 'none', r.querySelector('[data-act="settings"]')!.getAttribute('aria-expanded')];
+      });
+    await load(page);
+    expect(await shown()).toEqual([true, 'true']);
+    await load(page, 'settings=off');
+    expect(await shown()).toEqual([false, 'false']);
+    await load(page, `defaults=${encodeURIComponent(JSON.stringify({ settings: false }))}`);
+    expect(await shown()).toEqual([false, 'false']);
+    // the attribute over the site's defaults
+    await load(page, `settings=on&defaults=${encodeURIComponent(JSON.stringify({ settings: false }))}`);
+    expect(await shown()).toEqual([true, 'true']);
+  });
+
+  test('the Settings button shows its word on a wide panel, the gear alone on a narrow one', async ({ page }) => {
+    const word = () =>
+      page.evaluate(() => {
+        const r = document.querySelector('focus-reader')!.shadowRoot!;
+        return [r.querySelector('.cog .word')!.getBoundingClientRect().width > 10, r.querySelector('.cog .gear')!.getBoundingClientRect().width > 4, r.querySelector('.cog')!.textContent];
+      });
+    await load(page, 'modal');
+    await page.click('#open');
+    expect(await word()).toEqual([true, true, 'Settings']);
+    await page.setViewportSize({ width: 400, height: 800 });
+    await expect.poll(word).toEqual([false, true, 'Settings']);
+  });
+
   test('words="paragraph", or Flow\'s `words` in defaults: Flow opens a paragraph at a time, at its own pace', async ({ page }) => {
     await load(page, 'view=flow&words=paragraph');
     let s = await state(page);
@@ -393,6 +423,7 @@ test.describe('persist', () => {
       highlight: true,
       para: true,
       progress: false,
+      settings: true,
       paces: {
         sequence: { wpm: 175, words: 1, size: 'm' },
         flow: { wpm: 300, words: 6, size: 'm' },
@@ -466,7 +497,7 @@ test.describe('reduced motion', () => {
     expect(await page.evaluate(() => (window as unknown as { ghosted: boolean }).ghosted)).toBe(false);
     const d = await page.evaluate(() => {
       const r = document.querySelector('focus-reader')!.shadowRoot!;
-      return [getComputedStyle(r.querySelector('.text')!).transitionDuration, getComputedStyle(r.querySelector('.bar')!).transitionDuration];
+      return [getComputedStyle(r.querySelector('.text')!).transitionDuration, getComputedStyle(r.querySelector('.title')!).transitionDuration];
     });
     expect(d).toEqual(['0s', '0s']);
   });

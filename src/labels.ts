@@ -94,6 +94,9 @@ export interface Labels {
   highlightOff: string;
   progressOn: string;
   progressOff: string;
+  /** said when the Settings button folds the settings away, or brings them back */
+  settingsOn: string;
+  settingsOff: string;
   /** the Astro component's button that opens the reader, and the line a reader in the page shows without JavaScript */
   open: string;
   noScript: string;
@@ -176,6 +179,8 @@ export const LABELS: Labels = {
   highlightOff: 'Highlight off, the whole text in ink',
   progressOn: 'Progress shown while it plays',
   progressOff: 'Progress hidden while it plays',
+  settingsOn: 'Settings shown',
+  settingsOff: 'Settings hidden',
   open: 'Focus reader',
   noScript: 'The focus reader needs JavaScript.',
 };

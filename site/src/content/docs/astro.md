@@ -20,6 +20,7 @@ export default defineConfig({
     focusReader({
       view: 'sequence', // the view it opens in
       progress: false, // the figures and the progress bar stay while it plays
+      settings: true, // the settings show; false folds them away behind the Settings button
       sequence: { wpm: 150, words: 1, size: 'm', align: 'left' },
       flow: { wpm: 300, words: 6, size: 'm', underline: true, highlight: true },
       paragraph: { wpm: 250 }, // Flow, a paragraph at a time
@@ -44,6 +45,7 @@ Every option is optional. A theme value that is not a CSS value stops the build,
 |---|---|
 | `view` | The view a reader opens in. |
 | `progress` | Keep the figures and the progress bar while it plays. Default `false`: they fade with the labels, and Flow's text takes their room. |
+| `settings` | Show the settings under the title. Default `true`; `false` folds them away behind the Settings button. |
 | `sequence` | `wpm`, `words`, `size` and `align` of the Sequence view. |
 | `flow` | `wpm`, `words`, `size`, `underline` and `highlight` of the Flow view. `words: 'paragraph'` opens it a paragraph at a time. |
 | `paragraph` | `wpm` and `size` of Flow, a paragraph at a time. |
@@ -71,7 +73,7 @@ Around an article, it reads the article, which stays in the page as it is. It ad
 | `button` | The opening button's text; by default the `open` label. `button={false}` for none, to open it from a script with `open()`. |
 | `inline` | The reader sits in the page, filling its box, instead of opening over it. |
 | `view`, `wpm`, `words`, `size`, `align` | The settings it opens with, over the integration's, for this reader: the view, and that view's pace. `words="paragraph"` with `view="flow"` opens it a paragraph at a time. |
-| `underline`, `highlight`, `progress` | `true` or `false`, over the integration's, for this reader. |
+| `underline`, `highlight`, `progress`, `settings` | `true` or `false`, over the integration's, for this reader. |
 | `lang`, `persist` | Over the integration's, for this reader. |
 | `id`, `class` | The reader's own; by default an id of its own. |
 
