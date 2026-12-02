@@ -1,8 +1,15 @@
 ---
-// The playground: a reader on a text of your own, with what it starts from (view, pace, language, where it sits)
-// and its theme set from the page, and the code that gives the same reader. Everything stays in the browser.
+// The playground: a reader on a text of your own, around three panels. The preview (the reader itself), the
+// editor (the text, as Markdown, or a web page read from its link) and the configuration (what the reader
+// starts from, and its theme). Side by side on a wide window; under it, the editor and the configuration sit
+// in a sheet over the preview, to drag half or all the way up: side by side in it, or as two tabs on a phone.
+// The text stays in the browser; a link is fetched through the site (server/read-page.ts).
 import Base from '../layouts/Base.astro';
 import { url } from '../lib/url';
+
+// Reading a web page from its link is off unless the site is built, and its function run, with READ_LINK=on
+// (server/read-page.ts): without it the form is not on the page and the function answers nothing.
+const readLink = process.env.READ_LINK === 'on';
 
 const samples = [
   {
@@ -11,11 +18,19 @@ const samples = [
     lang: 'en',
     text: `# Reading, a few words at a time
 
-Most of what we read on a screen asks the eye to do two jobs at once: follow the words, and find its way back to the line after every glance away. The focus reader takes the second job off its hands.
+Most of what we read on a screen asks the eye to do **two jobs at once**: follow the words, and find its way back to the line after every glance away. The focus reader takes the second job off its hands.
 
-It shows the text a few words at a time, in the same place, at a pace you choose. A comma makes a frame stay a beat longer, the end of a sentence two, and the whole is scaled so the rate shown is the rate you get.
+## How it reads
 
-Reading back matters more than reading fast. Pause, and the sentence shows under the band; the arrows, a scroll or a swipe go a frame back or on.`,
+It shows the text a few words at a time, in the same place, at a pace you choose:
+
+- a comma makes a frame stay a beat longer,
+- the end of a sentence, two,
+- and the whole is scaled so the rate shown is the rate you get.
+
+> Reading back matters more than reading fast.
+
+Pause, and the sentence shows under the band; the arrows, a scroll or a swipe go a frame _back_ or _on_.`,
   },
   {
     id: 'fr',
@@ -23,11 +38,19 @@ Reading back matters more than reading fast. Pause, and the sentence shows under
     lang: 'fr',
     text: `# Lire autrement
 
-Un texte peut se lire de plusieurs façons. Sur le papier, l'œil suit une ligne, saute à la suivante, revient en arrière quand il a perdu le fil, et personne ne le remarque.
+Un texte peut se lire de **plusieurs façons**. Sur le papier, l'œil suit une ligne, saute à la suivante, revient en arrière quand il a perdu le fil, et personne ne le remarque.
 
-Ici, le texte avance seul, au rythme choisi. Les mots déjà lus s'estompent, ceux qui restent attendent, et la ligne en cours reste toujours au même endroit.
+## Au rythme choisi
 
-Une virgule retient le regard un instant, la fin d'une phrase un peu plus, et le débit affiché reste celui que vous obtenez.`,
+Ici, le texte avance seul :
+
+- les mots déjà lus s'estompent,
+- ceux qui restent attendent,
+- et la ligne en cours reste toujours au même endroit.
+
+> Une virgule retient le regard un instant, la fin d'une phrase un peu plus.
+
+Le débit affiché reste _celui que vous obtenez_.`,
   },
   {
     id: 'ja',
@@ -35,7 +58,7 @@ Une virgule retient le regard un instant, la fin d'une phrase un peu plus, et le
     lang: 'ja',
     text: `# 吾輩は猫である
 
-吾輩は猫である。名前はまだ無い。
+吾輩は猫である。**名前はまだ無い。**
 
 どこで生れたかとんと見当がつかぬ。何でも薄暗いじめじめした所でニャーニャー泣いていた事だけは記憶している。吾輩はここで始めて人間というものを見た。`,
   },
@@ -63,152 +86,223 @@ const fonts = [
   ['Georgia, serif', 'Serif (Georgia)'],
   ['ui-monospace, monospace', 'Monospace'],
 ];
+// what the editor's toolbar writes: [action, label, what it says, its shortcut]
+const tools = [
+  ['heading', 'H', 'Heading: one level, then the next', ''],
+  ['bold', 'B', 'Bold', 'Mod-B'],
+  ['italic', 'I', 'Italic', 'Mod-I'],
+  ['quote', 'Quote', 'Quote', ''],
+  ['list', 'List', 'List', ''],
+  ['link', 'Link', 'Link', 'Mod-K'],
+];
 ---
 
-<Base title="Playground" description="Read your own text in the focus reader, set how it starts and how it looks, and copy the code.">
-  <div class="column head">
-    <p class="type-label kind">Playground</p>
-    <h1>Read your own text</h1>
-    <p class="standfirst">
-      Paste a text, set how the reader starts and how it looks, and copy the code that gives the same one. Nothing leaves this page: the text stays in your
-      browser.
-    </p>
-  </div>
-
-  <div class="column bench" id="playground" data-samples={JSON.stringify(samples)}>
-    <div class="stage">
+<Base
+  title="Playground"
+  description={`Read your own text${readLink ? ', or a web page from its link,' : ''} in the focus reader: write it in Markdown, set how the reader starts and how it looks, and copy the code.`}
+  app
+>
+  <div class="workspace" id="playground" data-sheet="half" data-tab="edit" data-samples={JSON.stringify(samples)} data-endpoint={readLink ? '/api/read/' : undefined}>
+    <section class="stage" aria-labelledby="t-preview">
+      <header class="panel-head">
+        <h1 class="type-label" id="t-preview">Playground</h1>
+        <button type="button" class="btn" id="code-open" aria-haspopup="dialog">Get the code</button>
+      </header>
       <div class="tile" id="tile">
         <p class="waiting">The playground needs JavaScript.</p>
       </div>
-      <p class="note">
-        The controls set where the reader <em>starts</em>; its own panel takes over from there. Space plays and pauses, the arrows go a frame back or on.
-      </p>
+    </section>
+
+    <div class="sheet" id="sheet">
+      <div class="sheet-bar" id="sheet-bar">
+        <span class="grip" aria-hidden="true"></span>
+        <div class="tabs" role="tablist" aria-label="Panels">
+          <button type="button" class="tab type-label" role="tab" id="tab-edit" data-tab="edit" aria-controls="panel-edit" aria-selected="true">Edit</button>
+          <button type="button" class="tab type-label" role="tab" id="tab-config" data-tab="config" aria-controls="panel-config" aria-selected="false" tabindex="-1"
+            >Configure</button
+          >
+        </div>
+        <!-- wide enough for both panels side by side: their names, over each -->
+        <div class="titles type-label" aria-hidden="true"><span>Edit</span><span>Configure</span></div>
+        <div class="sizes">
+          <button type="button" class="size" id="sheet-up" aria-label="Make the panel taller">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 10.5 8 5.5l5 5" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>
+          </button>
+          <button type="button" class="size" id="sheet-down" aria-label="Make the panel smaller">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 5.5 8 10.5l5-5" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="panels" id="panels">
+        <section class="panel edit" id="panel-edit" aria-labelledby="t-edit">
+          <header class="panel-head"><h2 class="type-label" id="t-edit">Edit</h2></header>
+          <div class="panel-body">
+            <div class="source">
+              <div class="segmented" id="samples" role="group" aria-label="A sample text">
+                {
+                  samples.map((s) => (
+                    <button type="button" class="btn" data-sample={s.id} lang={s.lang}>
+                      {s.label}
+                    </button>
+                  ))
+                }
+              </div>
+              {
+                readLink && (
+                  <>
+                  <form class="link" id="link" novalidate>
+                    <label class="visually-hidden" for="url">The address of a web page to read</label>
+                    <input id="url" name="url" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Or paste a link to read a web page" />
+                    <button type="submit" class="btn" id="link-read">Read</button>
+                  </form>
+                  <p class="status" id="link-status" role="status"></p>
+                  </>
+                )
+              }
+            </div>
+
+            <div class="editor">
+              <div class="toolbar" id="toolbar" role="toolbar" aria-label="Markdown">
+                {
+                  tools.map(([action, label, says, keys]) => (
+                    <button type="button" class="tool" data-action={action} aria-label={says} title={keys ? `${says} (${keys})` : says} data-keys={keys || undefined}>
+                      {label}
+                    </button>
+                  ))
+                }
+              </div>
+              <div class="cm-host" id="editor"></div>
+            </div>
+            <p class="hint">
+              Written in Markdown. Your text stays in your browser{readLink ? '; a link is fetched through this site, which keeps nothing of it' : ''}.
+            </p>
+          </div>
+        </section>
+
+        <section class="panel config" id="panel-config" aria-labelledby="t-config">
+          <header class="panel-head"><h2 class="type-label" id="t-config">Configure</h2></header>
+          <form class="panel-body controls" id="controls" autocomplete="off">
+            <fieldset>
+              <legend class="type-label">The text</legend>
+              <div class="row">
+                <label for="heading">Heading</label>
+                <input id="heading" name="heading" type="text" value="My text" />
+              </div>
+              <div class="row">
+                <label for="lang">Language</label>
+                <select id="lang" name="lang">
+                  {langs.map(([v, l]) => <option value={v}>{l}</option>)}
+                </select>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend class="type-label">Where it starts</legend>
+              <p class="hint">These set where the reader <em>starts</em>; its own panel takes over from there.</p>
+              <div class="row">
+                <span class="lbl" id="l-view">View</span>
+                <div class="segmented" role="group" aria-labelledby="l-view" data-choice="view">
+                  <button type="button" class="btn" data-value="sequence">Sequence</button>
+                  <button type="button" class="btn" data-value="flow">Flow</button>
+                </div>
+              </div>
+              <div class="row">
+                <label for="wpm">Speed</label>
+                <input id="wpm" name="wpm" type="range" min="100" max="800" step="25" />
+                <output for="wpm" id="wpm-out"></output>
+              </div>
+              <div class="row">
+                <label for="words">Words</label>
+                <input id="words" name="words" type="range" min="1" max="6" step="1" />
+                <output for="words" id="words-out"></output>
+              </div>
+              <div class="row">
+                <span class="lbl" id="l-size">Size</span>
+                <div class="segmented" role="group" aria-labelledby="l-size" data-choice="size">
+                  <button type="button" class="btn" data-value="s">S</button>
+                  <button type="button" class="btn" data-value="m">M</button>
+                  <button type="button" class="btn" data-value="l">L</button>
+                  <button type="button" class="btn" data-value="xl">XL</button>
+                </div>
+              </div>
+              <div class="row" data-only="sequence">
+                <span class="lbl" id="l-align">Align</span>
+                <div class="segmented" role="group" aria-labelledby="l-align" data-choice="align">
+                  <button type="button" class="btn" data-value="left">Left</button>
+                  <button type="button" class="btn" data-value="center">Centre</button>
+                  <button type="button" class="btn" data-value="pivot">Pivot</button>
+                </div>
+              </div>
+              <div class="row" data-only="flow" id="row-underline">
+                <span class="lbl" id="l-underline">Underline</span>
+                <div class="segmented" role="group" aria-labelledby="l-underline" data-choice="underline">
+                  <button type="button" class="btn" data-value="on">On</button>
+                  <button type="button" class="btn" data-value="off">Off</button>
+                </div>
+              </div>
+              <div class="row" data-only="flow">
+                <span class="lbl" id="l-highlight">Highlight</span>
+                <div class="segmented" role="group" aria-labelledby="l-highlight" data-choice="highlight">
+                  <button type="button" class="btn" data-value="on">On</button>
+                  <button type="button" class="btn" data-value="off">Off</button>
+                </div>
+              </div>
+              <div class="row">
+                <span class="lbl" id="l-progress">Progress</span>
+                <div class="segmented" role="group" aria-labelledby="l-progress" data-choice="progress">
+                  <button type="button" class="btn" data-value="off">Fades</button>
+                  <button type="button" class="btn" data-value="on">Stays</button>
+                </div>
+              </div>
+              <div class="row">
+                <span class="lbl" id="l-settings">Settings</span>
+                <div class="segmented" role="group" aria-labelledby="l-settings" data-choice="settings">
+                  <button type="button" class="btn" data-value="on">Shown</button>
+                  <button type="button" class="btn" data-value="off">Hidden</button>
+                </div>
+              </div>
+              <div class="row">
+                <span class="lbl" id="l-place">Placement</span>
+                <div class="segmented" role="group" aria-labelledby="l-place" data-choice="place">
+                  <button type="button" class="btn" data-value="inline">In the page</button>
+                  <button type="button" class="btn" data-value="modal">Over the page</button>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend class="type-label">Theme · <span id="scheme">light</span></legend>
+              <p class="hint">Colours are kept for the theme the page is in: switch it in the header to set the other.</p>
+              <div class="swatches">
+                {
+                  colors.map(([key, label]) => (
+                    <label class="swatch">
+                      <input type="color" data-color={key} />
+                      <span>{label}</span>
+                    </label>
+                  ))
+                }
+              </div>
+              <div class="row">
+                <label for="font">Typeface</label>
+                <select id="font" name="font">
+                  {fonts.map(([v, l]) => <option value={v}>{l}</option>)}
+                </select>
+              </div>
+              <p><button type="button" class="btn" id="reset">Back to the site’s theme</button></p>
+            </fieldset>
+          </form>
+        </section>
+      </div>
     </div>
-
-    <form class="controls" id="controls" autocomplete="off">
-      <fieldset>
-        <legend class="type-label">Text</legend>
-        <div class="segmented" id="samples">
-          {
-            samples.map((s) => (
-              <button type="button" class="btn" data-sample={s.id} lang={s.lang}>
-                {s.label}
-              </button>
-            ))
-          }
-        </div>
-        <label class="visually-hidden" for="text">The text to read</label>
-        <textarea id="text" rows="9" spellcheck="false" placeholder="Paste a text here. A blank line separates paragraphs; a line starting with # is a heading."></textarea>
-        <div class="row">
-          <label for="lang">Language</label>
-          <select id="lang" name="lang">
-            {langs.map(([v, l]) => <option value={v}>{l}</option>)}
-          </select>
-        </div>
-        <div class="row">
-          <label for="heading">Heading</label>
-          <input id="heading" name="heading" type="text" value="My text" />
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend class="type-label">Where it starts</legend>
-        <div class="row">
-          <span class="lbl" id="l-view">View</span>
-          <div class="segmented" role="group" aria-labelledby="l-view" data-choice="view">
-            <button type="button" class="btn" data-value="sequence">Sequence</button>
-            <button type="button" class="btn" data-value="flow">Flow</button>
-          </div>
-        </div>
-        <div class="row">
-          <label for="wpm">Speed</label>
-          <input id="wpm" name="wpm" type="range" min="100" max="800" step="25" />
-          <output for="wpm" id="wpm-out"></output>
-        </div>
-        <div class="row">
-          <label for="words">Words</label>
-          <input id="words" name="words" type="range" min="1" max="6" step="1" />
-          <output for="words" id="words-out"></output>
-        </div>
-        <div class="row">
-          <span class="lbl" id="l-size">Size</span>
-          <div class="segmented" role="group" aria-labelledby="l-size" data-choice="size">
-            <button type="button" class="btn" data-value="s">S</button>
-            <button type="button" class="btn" data-value="m">M</button>
-            <button type="button" class="btn" data-value="l">L</button>
-            <button type="button" class="btn" data-value="xl">XL</button>
-          </div>
-        </div>
-        <div class="row" data-only="sequence">
-          <span class="lbl" id="l-align">Align</span>
-          <div class="segmented" role="group" aria-labelledby="l-align" data-choice="align">
-            <button type="button" class="btn" data-value="left">Left</button>
-            <button type="button" class="btn" data-value="center">Centre</button>
-            <button type="button" class="btn" data-value="pivot">Pivot</button>
-          </div>
-        </div>
-        <div class="row" data-only="flow" id="row-underline">
-          <span class="lbl" id="l-underline">Underline</span>
-          <div class="segmented" role="group" aria-labelledby="l-underline" data-choice="underline">
-            <button type="button" class="btn" data-value="on">On</button>
-            <button type="button" class="btn" data-value="off">Off</button>
-          </div>
-        </div>
-        <div class="row" data-only="flow">
-          <span class="lbl" id="l-highlight">Highlight</span>
-          <div class="segmented" role="group" aria-labelledby="l-highlight" data-choice="highlight">
-            <button type="button" class="btn" data-value="on">On</button>
-            <button type="button" class="btn" data-value="off">Off</button>
-          </div>
-        </div>
-        <div class="row">
-          <span class="lbl" id="l-progress">Progress</span>
-          <div class="segmented" role="group" aria-labelledby="l-progress" data-choice="progress">
-            <button type="button" class="btn" data-value="off">Fades</button>
-            <button type="button" class="btn" data-value="on">Stays</button>
-          </div>
-        </div>
-        <div class="row">
-          <span class="lbl" id="l-settings">Settings</span>
-          <div class="segmented" role="group" aria-labelledby="l-settings" data-choice="settings">
-            <button type="button" class="btn" data-value="on">Shown</button>
-            <button type="button" class="btn" data-value="off">Hidden</button>
-          </div>
-        </div>
-        <div class="row">
-          <span class="lbl" id="l-place">Placement</span>
-          <div class="segmented" role="group" aria-labelledby="l-place" data-choice="place">
-            <button type="button" class="btn" data-value="inline">In the page</button>
-            <button type="button" class="btn" data-value="modal">Over the page</button>
-          </div>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend class="type-label">Theme · <span id="scheme">light</span></legend>
-        <p class="hint">Colours are kept for the theme the page is in: switch it in the header to set the other.</p>
-        <div class="swatches">
-          {
-            colors.map(([key, label]) => (
-              <label class="swatch">
-                <input type="color" data-color={key} />
-                <span>{label}</span>
-              </label>
-            ))
-          }
-        </div>
-        <div class="row">
-          <label for="font">Typeface</label>
-          <select id="font" name="font">
-            {fonts.map(([v, l]) => <option value={v}>{l}</option>)}
-          </select>
-        </div>
-        <p><button type="button" class="btn" id="reset">Back to the site’s theme</button></p>
-      </fieldset>
-    </form>
   </div>
 
-  <div class="column out">
+  <dialog class="code-dialog" id="code-dialog" aria-labelledby="t-code" closedby="any">
+    <header class="dialog-head">
+      <h2 class="type-label" id="t-code">The code for this reader</h2>
+      <button type="button" class="btn" id="code-close">Close</button>
+    </header>
     <div class="out-head">
       <div class="segmented" role="tablist" aria-label="The code as">
         <button type="button" class="btn" role="tab" data-code="html" aria-selected="true">HTML</button>
@@ -217,15 +311,18 @@ const fonts = [
       <button type="button" class="btn" data-copy-from="code">Copy</button>
     </div>
     <pre class="code"><code id="code"></code></pre>
-    <p class="note">
-      Only what differs from the defaults is written. See <a href={url('docs/attributes/')}>Attributes</a> and <a href={url('docs/theming/')}>Theming</a> for
-      the rest.
+    <p class="hint">
+      Only what differs from the defaults is written, and the reader reads the element <code>for</code> names. See{' '}
+      <a href={url('docs/attributes/')}>Attributes</a> and <a href={url('docs/theming/')}>Theming</a> for the rest.
     </p>
-  </div>
+  </dialog>
 </Base>
 
 <script>
+  import { marked } from 'marked';
   import type { FocusReader } from '../../../src/element.ts';
+  import { ArticleError, readArticle, toAddress, type ArticleFailure } from '../lib/article';
+  import { createEditor, type Action } from '../lib/editor';
 
   type View = 'sequence' | 'flow';
   type Scheme = 'light' | 'dark';
@@ -237,12 +334,11 @@ const fonts = [
   }
 
   const root = document.documentElement;
-  const bench = document.getElementById('playground')!;
+  const workspace = document.getElementById('playground')!;
   const tile = document.getElementById('tile')!;
   const form = document.getElementById('controls') as HTMLFormElement;
-  const textarea = document.getElementById('text') as HTMLTextAreaElement;
   const code = document.getElementById('code')!;
-  const samples: Sample[] = JSON.parse(bench.dataset.samples!);
+  const samples: Sample[] = JSON.parse(workspace.dataset.samples!);
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
   // the element's own defaults: what is not written in the code
@@ -322,11 +418,22 @@ const fonts = [
     for (const [prop, value] of declarations(scheme(), true)) reader.style.setProperty(prop, value);
   }
 
+  /**
+   * The text, for a reader: its Markdown as HTML, in a <template>, which the reader reads as it would an
+   * article (headings, paragraphs, list items, quotes; code and tables skipped). A template's content is inert:
+   * whatever HTML the text holds is neither run nor loaded, only read.
+   */
+  function fill(el: FocusReader) {
+    const template = document.createElement('template');
+    template.innerHTML = marked.parse(state.text, { async: false, gfm: true });
+    el.replaceChildren(template);
+  }
+
   /** A new reader for the settings: they are read once, when it joins the page. */
   function build() {
     const next = document.createElement('focus-reader') as FocusReader;
     for (const [name, value] of attributes()) next.setAttribute(name, value);
-    next.textContent = state.text;
+    fill(next);
     next.addEventListener('focusreaderview', (e) => {
       state.view = (e as CustomEvent<{ view: View }>).detail.view;
       controls();
@@ -423,6 +530,29 @@ ${use}`;
     code.textContent = state.code === 'html' ? html() : astro();
   }
 
+  // ——— the editor
+
+  let typing = 0;
+  const editor = createEditor($('editor'), {
+    doc: state.text,
+    label: 'The text to read, in Markdown',
+    placeholder: 'Write or paste a text here, in Markdown: # a heading, - a list, > a quote, **strong**, _emphasis_.',
+    onChange(text) {
+      state.text = text;
+      if (state.sample !== null) {
+        state.sample = null;
+        controls();
+      }
+      clearTimeout(typing);
+      // the same reader reads the new text, keeping its place
+      typing = window.setTimeout(() => {
+        if (!reader) return;
+        fill(reader);
+        reader.reload();
+      }, 300);
+    },
+  });
+
   // ——— the controls
 
   /** The controls as the state has them. */
@@ -444,9 +574,13 @@ ${use}`;
     words.value = String(para ? PARA : pace.words);
     words.setAttribute('aria-valuetext', para ? 'A paragraph at a time' : String(pace.words));
     $('words-out').textContent = para ? '¶' : String(pace.words);
-    $<HTMLSelectElement>('lang').value = state.lang;
+    const lang = $<HTMLSelectElement>('lang');
+    // a page read from a link may be in a language the list does not have
+    if (![...lang.options].some((o) => o.value === state.lang)) lang.add(new Option(state.lang, state.lang));
+    lang.value = state.lang;
+    $<HTMLInputElement>('heading').value = state.heading;
     $<HTMLSelectElement>('font').value = state.font;
-    if (textarea.value !== state.text) textarea.value = state.text;
+    editor.set(state.text);
     swatches();
   }
 
@@ -502,19 +636,65 @@ ${use}`;
     controls();
     build();
   });
-  let typing = 0;
-  textarea.addEventListener('input', () => {
-    state.text = textarea.value;
-    state.sample = null;
-    controls();
-    clearTimeout(typing);
-    // the same reader reads the new text, keeping its place
-    typing = window.setTimeout(() => {
-      if (!reader) return;
-      reader.textContent = state.text;
-      reader.reload();
-    }, 300);
+  // the toolbar writes Markdown; a press on it leaves the focus, and a phone's keyboard, where they are
+  $('toolbar').addEventListener('pointerdown', (e) => e.preventDefault());
+  $('toolbar').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-action]');
+    if (b) editor.run(b.dataset.action as Action);
   });
+  // shortcuts as this machine writes them
+  const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
+  for (const b of $('toolbar').querySelectorAll<HTMLButtonElement>('[data-keys]')) b.title = `${b.getAttribute('aria-label')} (${b.dataset.keys!.replace('Mod-', mod)})`;
+
+  // ——— a web page, from its link (when the site is built with it: READ_LINK)
+
+  if (workspace.dataset.endpoint) {
+    const linkForm = $<HTMLFormElement>('link');
+    const linkInput = $<HTMLInputElement>('url');
+    const linkStatus = $('link-status');
+    const WHY: Record<ArticleFailure, string> = {
+      'bad-request': 'That link could not be read.',
+      'bad-url': 'That is not the address of a public web page.',
+      unreachable: 'The page could not be reached.',
+      timeout: 'The page took too long to answer.',
+      status: 'The page answered with an error.',
+      'not-html': 'That link is not a web page (a PDF, an image…).',
+      'too-large': 'That page is too large to read here.',
+      'no-server': 'Reading a link needs the site’s server, which is not running here.',
+      'no-article': 'No article was found on that page.',
+    };
+    let reading: AbortController | null = null;
+    const say = (text: string, error = false) => {
+      linkStatus.textContent = text;
+      linkStatus.classList.toggle('error', error);
+    };
+    linkForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const address = toAddress(linkInput.value);
+      if (!address) return say(linkInput.value.trim() ? WHY['bad-url'] : 'Paste a link first.', true);
+      reading?.abort();
+      const mine = (reading = new AbortController());
+      linkForm.setAttribute('aria-busy', 'true');
+      say(`Reading ${new URL(address).hostname}…`);
+      try {
+        const article = await readArticle(workspace.dataset.endpoint!, address, mine.signal);
+        Object.assign(state, { text: article.markdown, sample: null, heading: article.title || new URL(article.url).hostname });
+        if (article.lang) state.lang = article.lang;
+        controls();
+        build();
+        say(`Read from ${new URL(article.url).hostname}: edit it as any text.`);
+      } catch (err) {
+        if (mine.signal.aborted) return;
+        const why = err instanceof ArticleError ? err : new ArticleError('unreachable');
+        say(why.code === 'status' && why.status ? `The page answered with an error (${why.status}).` : WHY[why.code], true);
+      } finally {
+        if (reading === mine) {
+          reading = null;
+          linkForm.removeAttribute('aria-busy');
+        }
+      }
+    });
+  }
   $<HTMLSelectElement>('lang').addEventListener('change', (e) => {
     state.lang = (e.target as HTMLSelectElement).value;
     build();
@@ -545,6 +725,16 @@ ${use}`;
   });
   form.addEventListener('submit', (e) => e.preventDefault());
 
+  // ——— the code, in its dialog
+
+  const dialog = $<HTMLDialogElement>('code-dialog');
+  $('code-open').addEventListener('click', () => dialog.showModal());
+  $('code-close').addEventListener('click', () => dialog.close());
+  // a press beside it closes it, where `closedby` does not yet
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+
   for (const tab of document.querySelectorAll<HTMLButtonElement>('[data-code]')) {
     tab.addEventListener('click', () => {
       state.code = tab.dataset.code as 'html' | 'astro';
@@ -561,46 +751,206 @@ ${use}`;
   new MutationObserver(retheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
 
+  // ——— the sheet: under a wide window, the editor and the configuration sit in it, over the preview
+
+  type Sheet = 'peek' | 'half' | 'full';
+  type Tab = 'edit' | 'config';
+  const STOPS: Sheet[] = ['peek', 'half', 'full'];
+  const sheet = $('sheet');
+  const bar = $('sheet-bar');
+  const panels = $('panels');
+  // the same widths as the styles: three panels side by side; under it, both in the sheet; under that, as tabs
+  const wide = matchMedia('(min-width: 1200px)');
+  const paired = matchMedia('(min-width: 720px)');
+  const stop = () => workspace.dataset.sheet as Sheet;
+
+  function layout() {
+    const docked = !wide.matches;
+    const tabbed = docked && !paired.matches;
+    // folded down to its bar, what the sheet holds is out of reach, of the keyboard too
+    panels.inert = docked && stop() === 'peek';
+    $<HTMLButtonElement>('sheet-up').disabled = stop() === 'full';
+    $<HTMLButtonElement>('sheet-down').disabled = stop() === 'peek';
+    for (const name of ['edit', 'config'] as Tab[]) {
+      const tab = $(`tab-${name}`);
+      const panel = $(`panel-${name}`);
+      const on = workspace.dataset.tab === name;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      if (tabbed) panel.setAttribute('role', 'tabpanel');
+      else panel.removeAttribute('role');
+      panel.setAttribute('aria-labelledby', tabbed ? tab.id : `t-${name}`);
+    }
+  }
+  function setSheet(to: Sheet) {
+    workspace.dataset.sheet = to;
+    layout();
+  }
+  function setTab(to: Tab) {
+    workspace.dataset.tab = to;
+    // a tab of a sheet folded down opens it
+    if (stop() === 'peek') setSheet('half');
+    else layout();
+  }
+  const step = (by: number) => setSheet(STOPS[Math.max(0, Math.min(STOPS.length - 1, STOPS.indexOf(stop()) + by))]);
+  $('sheet-up').addEventListener('click', () => step(1));
+  $('sheet-down').addEventListener('click', () => step(-1));
+  for (const tab of bar.querySelectorAll<HTMLButtonElement>('[role="tab"]')) {
+    tab.addEventListener('click', () => setTab(tab.dataset.tab as Tab));
+    tab.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const other: Tab = tab.dataset.tab === 'edit' ? 'config' : 'edit';
+      setTab(other);
+      $(`tab-${other}`).focus();
+    });
+  }
+
+  // dragged by its bar, the sheet follows the finger, then settles on the nearest stop, or the next one the way
+  // it was thrown
+  let drag: { y: number; h: number; moved: boolean; lastY: number; lastT: number; v: number } | null = null;
+  const move = (e: PointerEvent) => {
+    if (!drag) return;
+    const dy = e.clientY - drag.y;
+    if (!drag.moved) {
+      if (Math.abs(dy) < 6) return;
+      drag.moved = true;
+      workspace.toggleAttribute('data-dragging', true);
+    }
+    const dt = e.timeStamp - drag.lastT;
+    if (dt > 0) drag.v = (e.clientY - drag.lastY) / dt;
+    drag.lastY = e.clientY;
+    drag.lastT = e.timeStamp;
+    sheet.style.height = `${Math.max(bar.offsetHeight, Math.min(workspace.clientHeight, drag.h - dy))}px`;
+  };
+  const drop = (e: PointerEvent) => {
+    const d = drag;
+    drag = null;
+    removeEventListener('pointermove', move);
+    removeEventListener('pointerup', drop);
+    removeEventListener('pointercancel', drop);
+    if (!d?.moved) return;
+    // the press that ends a drag is not a click on what was under it
+    const swallow = (c: Event) => (c.stopPropagation(), c.preventDefault());
+    bar.addEventListener('click', swallow, { capture: true, once: true });
+    setTimeout(() => bar.removeEventListener('click', swallow, { capture: true }), 50);
+    const full = workspace.clientHeight;
+    const heights: Record<Sheet, number> = { peek: bar.offsetHeight, half: full / 2, full };
+    const nearest = (h: number) => STOPS.reduce((a, b) => (Math.abs(heights[b] - h) < Math.abs(heights[a] - h) ? b : a));
+    let to = nearest(sheet.offsetHeight);
+    // thrown (over half a pixel a millisecond): at least one stop on from where it started, the way it goes
+    if (Math.abs(d.v) > 0.5 && e.type === 'pointerup' && e.timeStamp - d.lastT < 80) {
+      const from = STOPS.indexOf(nearest(d.h));
+      const at = STOPS.indexOf(to);
+      to = STOPS[d.v < 0 ? Math.min(STOPS.length - 1, Math.max(at, from + 1)) : Math.max(0, Math.min(at, from - 1))];
+    }
+    // from the height it was let go at to its stop's
+    sheet.getBoundingClientRect();
+    workspace.toggleAttribute('data-dragging', false);
+    sheet.style.height = '';
+    setSheet(to);
+  };
+  // followed on the window: a pointer leaves a bar this thin as soon as it moves
+  bar.addEventListener('pointerdown', (e) => {
+    if (wide.matches || e.button || drag) return;
+    drag = { y: e.clientY, h: sheet.offsetHeight, moved: false, lastY: e.clientY, lastT: e.timeStamp, v: 0 };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', drop);
+    addEventListener('pointercancel', drop);
+  });
+  wide.addEventListener('change', layout);
+  paired.addEventListener('change', layout);
+
+  // An on-screen keyboard takes half the window: while it shows, the page is as tall as what is left above it
+  // (where the browser does not do that itself) and the sheet takes it all, then goes back to where it was.
+  const vv = window.visualViewport;
+  if (vv) {
+    let tallest = vv.height;
+    let width = vv.width;
+    let before: Sheet | null = null;
+    vv.addEventListener('resize', () => {
+      if (vv.width !== width) {
+        width = vv.width;
+        tallest = vv.height;
+      }
+      tallest = Math.max(tallest, vv.height);
+      const keyboard = vv.scale < 1.01 && tallest - vv.height > 150 && !wide.matches;
+      workspace.style.height = keyboard ? `${vv.height - workspace.getBoundingClientRect().top - vv.offsetTop}px` : '';
+      if (keyboard && before === null) {
+        before = stop();
+        setSheet('full');
+        window.scrollTo(0, 0);
+      } else if (!keyboard && before !== null) {
+        setSheet(before);
+        before = null;
+      }
+    });
+  }
+
+  layout();
   controls();
   customElements.whenDefined('focus-reader').then(build);
 </script>
 
 <style>
-  .head {
-    margin-top: var(--spacing-xl);
-  }
-  .kind {
-    color: var(--color-text-muted);
-    text-transform: uppercase;
-  }
-  h1 {
-    margin-top: var(--spacing-sm);
-    font-family: var(--type-display-family);
-    font-size: clamp(2.75rem, 5vw, 4rem);
-    line-height: var(--type-display-line-height);
-  }
-  .standfirst {
-    max-width: 42rem;
-    margin-top: var(--spacing-md);
-    font-size: 1.25rem;
-    line-height: 1.45;
-    color: var(--color-text);
+  /* The page fills the window under the header: the panels scroll, it does not. */
+  .workspace {
+    --bar-h: 48px;
+    --pad: var(--spacing-md);
+    /* the sheet's two panels side by side: the editor a little wider */
+    --pair: minmax(0, 1.3fr) minmax(0, 1fr);
+    position: relative;
+    height: calc(100vh - var(--header-h));
+    height: calc(100dvh - var(--header-h));
+    overflow: hidden;
   }
 
-  .bench {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 22rem;
-    gap: var(--spacing-xl);
-    align-items: start;
-    margin-top: var(--spacing-xl);
+  /* ——— the three panels */
+
+  .panel-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    height: var(--bar-h);
+    padding-inline: var(--pad);
+    border-bottom: var(--spacing-hairline) solid var(--color-rule);
   }
+  .panel-head :is(h1, h2) {
+    color: var(--color-text-muted);
+  }
+  .panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--color-paper);
+  }
+  .panel-body {
+    flex: 1;
+    min-height: 0;
+    padding: var(--pad);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--color-text-faint) transparent;
+    scrollbar-width: thin;
+  }
+
+  /* The preview: the reader takes all the room there is. Under the wide layout it stops where the sheet starts
+     (as high as half the page: a sheet opened all the way covers it), unless the page is small (see the sheet). */
   .stage {
-    position: sticky;
-    top: calc(var(--header-h) + var(--spacing-lg));
+    position: absolute;
+    inset: 0 0 var(--stage-bottom) 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--color-paper);
   }
   .tile {
-    height: min(600px, calc(100dvh - var(--header-h) - 120px));
-    min-height: 420px;
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    border: 0;
     background: var(--color-paper-deep);
   }
   .tile :global(.open) {
@@ -612,13 +962,231 @@ ${use}`;
     padding: var(--spacing-lg);
     color: var(--color-text-muted);
   }
-  .note,
-  .hint {
-    margin-top: var(--spacing-sm);
+
+  /* ——— the sheet */
+
+  .workspace[data-sheet='peek'] {
+    --sheet-h: var(--bar-h);
+    --stage-bottom: var(--bar-h);
+  }
+  .workspace[data-sheet='half'] {
+    --sheet-h: 50%;
+    --stage-bottom: 50%;
+  }
+  .workspace[data-sheet='full'] {
+    --sheet-h: 100%;
+    --stage-bottom: 50%;
+  }
+  /* On a phone, or a window too short to halve, the preview keeps its height and the sheet opens over it: half a
+     short page is not room enough for the reader. */
+  @media (max-width: 719.98px), (max-height: 839.98px) {
+    .workspace[data-sheet='half'],
+    .workspace[data-sheet='full'] {
+      --stage-bottom: var(--bar-h);
+    }
+  }
+  .sheet {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    height: var(--sheet-h);
+    border-top: var(--spacing-hairline) solid var(--color-ink);
+    background: var(--color-paper);
+  }
+  .workspace[data-sheet='full'] .sheet {
+    border-top-color: transparent;
+  }
+  .sheet-bar {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: stretch;
+    height: var(--bar-h);
+    padding-left: var(--pad);
+    border-bottom: var(--spacing-hairline) solid var(--color-rule);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .workspace[data-dragging] .sheet-bar {
+    cursor: grabbing;
+  }
+  .grip {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 36px;
+    height: 3px;
+    translate: -50% 0;
+    background: var(--color-text-faint);
+  }
+  .tabs {
+    display: flex;
+    gap: var(--spacing-lg);
+  }
+  .tab,
+  .size {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+  .tab {
+    padding-top: 4px;
+    text-transform: uppercase;
+  }
+  .tab[aria-selected='true'] {
+    color: var(--color-ink);
+    box-shadow: inset 0 -2px var(--color-ink);
+  }
+  .titles {
+    display: none;
+    color: var(--color-text-muted);
+  }
+  .sizes {
+    display: flex;
+    margin-left: auto;
+  }
+  .size {
+    display: grid;
+    place-items: center;
+    width: 44px;
+  }
+  .size:disabled {
+    color: var(--color-text-faint);
+    opacity: 0.5;
+    cursor: default;
+  }
+  .tab:focus-visible,
+  .size:focus-visible {
+    outline-offset: -4px;
+  }
+  .panels {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+  /* in the sheet, the bar names the panels */
+  .panel .panel-head {
+    display: none;
+  }
+
+  /* ——— the editor's panel */
+
+  .edit .panel-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+  }
+  .source {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+  }
+  .link {
+    flex: 1 1 14rem;
+    display: flex;
+    min-width: 0;
+  }
+  .link input {
+    flex: 1;
+    min-width: 0;
+  }
+  .link .btn {
+    margin-left: -1px;
+  }
+  .link[aria-busy='true'] .btn {
+    background: var(--color-paper-deep);
+  }
+  .status {
+    flex: 1 1 100%;
     font-size: var(--type-caption-size);
     line-height: var(--type-caption-line-height);
     color: var(--color-text-muted);
   }
+  .status:empty {
+    display: none;
+  }
+  .status.error {
+    color: var(--color-text-vermillon);
+  }
+  .editor {
+    flex: 1 0 10rem;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border: var(--spacing-hairline) solid var(--color-ink);
+    background: var(--color-surface);
+  }
+  .editor:focus-within {
+    outline: 1px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  .toolbar {
+    flex: none;
+    display: flex;
+    border-bottom: var(--spacing-hairline) solid var(--color-rule);
+    background: var(--color-paper);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tool {
+    flex: none;
+    min-width: 36px;
+    height: 36px;
+    margin: 0;
+    padding: 0 10px;
+    border: 0;
+    border-right: var(--spacing-hairline) solid var(--color-rule);
+    border-radius: 0;
+    background: none;
+    color: var(--color-ink);
+    font-family: var(--type-label-family);
+    font-size: var(--type-label-size);
+    letter-spacing: var(--type-label-tracking);
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .tool:hover {
+    background: var(--color-paper-deep);
+  }
+  .tool:focus-visible {
+    outline-offset: -3px;
+  }
+  .tool[data-action='bold'] {
+    font-weight: 700;
+  }
+  .tool[data-action='italic'] {
+    font-style: italic;
+  }
+  .cm-host {
+    flex: 1 1 0;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    min-height: 0;
+  }
+  .cm-host :global(.cm-editor) {
+    min-height: 0;
+  }
+  .hint {
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-line-height);
+    color: var(--color-text-muted);
+  }
+  .hint code {
+    font-family: var(--type-label-family);
+    font-size: 0.92em;
+  }
+
+  /* ——— the configuration's panel */
 
   fieldset {
     min-width: 0;
@@ -626,9 +1194,12 @@ ${use}`;
     padding: 0 0 var(--spacing-lg);
     border: 0;
   }
+  fieldset:last-child {
+    padding-bottom: 0;
+  }
   fieldset + fieldset {
     padding-top: var(--spacing-lg);
-    border-top: var(--spacing-hairline) solid var(--color-ink);
+    border-top: var(--spacing-hairline) solid var(--color-rule);
   }
   /* floated, the legend sits inside the fieldset, under its hairline, instead of on it */
   legend {
@@ -641,26 +1212,12 @@ ${use}`;
   legend + * {
     clear: both;
   }
-  #samples {
-    margin-top: var(--spacing-md);
-  }
-  textarea {
-    display: block;
-    width: 100%;
-    margin-top: var(--spacing-sm);
-    padding: 10px 12px;
-    border: var(--spacing-hairline) solid var(--color-ink);
-    border-radius: 0;
-    background: var(--color-surface);
-    color: var(--color-text-strong);
-    font: inherit;
-    font-size: var(--type-body-sm-size);
-    line-height: var(--type-body-sm-line-height);
-    resize: vertical;
+  fieldset .hint {
+    padding-top: var(--spacing-sm);
   }
   .row {
     display: grid;
-    grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--spacing-sm);
     margin-top: var(--spacing-md);
@@ -686,6 +1243,9 @@ ${use}`;
     color: var(--color-text-strong);
     font: inherit;
     font-size: var(--type-body-sm-size);
+  }
+  input[type='text']::placeholder {
+    color: var(--color-text-muted);
   }
   input[type='range'] {
     width: 100%;
@@ -734,29 +1294,135 @@ ${use}`;
     margin-top: var(--spacing-md);
   }
 
-  .out {
-    margin-top: var(--spacing-section);
+  /* ——— the code, in a dialog over the page */
+
+  .code-dialog {
+    width: min(52rem, calc(100vw - 2 * var(--spacing-md)));
+    max-height: calc(100dvh - 2 * var(--spacing-md));
+    padding: 0;
+    border: var(--spacing-hairline) solid var(--color-ink);
+    background: var(--color-paper);
+    color: var(--color-text-strong);
   }
+  .code-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .code-dialog::backdrop {
+    background: color-mix(in srgb, var(--color-light-ink) 55%, transparent);
+  }
+  .dialog-head,
   .out-head {
+    flex: none;
     display: flex;
     justify-content: space-between;
-    align-items: end;
-    margin-bottom: -1px;
+    align-items: center;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md) var(--pad, var(--spacing-md)) 0;
   }
-  .out pre {
+  .dialog-head h2 {
+    color: var(--color-text-muted);
+  }
+  .out-head {
+    align-items: end;
+  }
+  .code-dialog pre {
+    flex: 1;
+    min-height: 6rem;
+    margin: -1px var(--spacing-md) 0;
     border: var(--spacing-hairline) solid var(--color-ink);
+    overflow: auto;
     white-space: pre;
   }
+  .code-dialog .hint {
+    flex: none;
+    padding: var(--spacing-sm) var(--spacing-md) var(--spacing-md);
+  }
 
-  @media (max-width: 960px) {
-    .bench {
-      grid-template-columns: minmax(0, 1fr);
+  /* ——— wide enough for the sheet's two panels side by side: no tabs, their names over each */
+
+  @media (max-width: 719.98px) {
+    /* on a phone, a sheet half open keeps its room for the text */
+    .workspace:not([data-sheet='full']) .edit .hint {
+      display: none;
+    }
+    .workspace[data-tab='edit'] #panel-config,
+    .workspace[data-tab='config'] #panel-edit {
+      display: none;
+    }
+  }
+  @media (min-width: 720px) {
+    .sheet-bar {
+      padding-left: 0;
+    }
+    .tabs {
+      display: none;
+    }
+    .titles {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: var(--pair);
+      align-items: center;
+      pointer-events: none;
+    }
+    .titles span {
+      padding-left: var(--pad);
+    }
+    .panels {
+      grid-template-columns: var(--pair);
+    }
+    .panel + .panel {
+      border-left: var(--spacing-hairline) solid var(--color-rule);
+    }
+  }
+
+  /* ——— a wide window: the three panels side by side, the preview first, then the editor, then the rest */
+
+  @media (min-width: 1200px) {
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(22rem, 30vw, 34rem) 22rem;
+      grid-template-rows: minmax(0, 1fr);
     }
     .stage {
       position: static;
     }
-    .tile {
-      height: 460px;
+    .sheet,
+    .panels {
+      display: contents;
+    }
+    .sheet-bar {
+      display: none;
+    }
+    .panel .panel-head {
+      display: flex;
+    }
+    .panel,
+    .panel + .panel {
+      border-left: var(--spacing-hairline) solid var(--color-ink);
+    }
+  }
+
+  /* a finger needs more than a pointer, and Safari on iPhone zooms into a field written under 16px */
+  @media (pointer: coarse) {
+    select,
+    input[type='text'] {
+      height: 40px;
+      font-size: 1rem;
+    }
+    .tool {
+      min-width: 44px;
+      height: 44px;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sheet {
+      transition: height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .workspace[data-dragging] .sheet {
+      transition: none;
     }
   }
 </style>
