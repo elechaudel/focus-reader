@@ -16,12 +16,16 @@ interface Props {
   /** the page's name, before the site's in its title; the landing has none and takes the site's line */
   title?: string;
   description?: string;
+  /** a page that fills the window under the header, as an application does (the playground): no footer, and
+   *  the page's height follows the on-screen keyboard where the browser can do it */
+  app?: boolean;
 }
 
 const NAME = 'focus-reader';
 const {
   title,
   description = 'A custom element that shows a text a few words at a time, like subtitles, at a pace you pick. No dependency, no framework; an Astro integration too.',
+  app = false,
 } = Astro.props;
 // what a search result and a shared link show as the page's name
 const fullTitle = title ? `${title} · ${NAME}` : `${NAME} • A text, a few words at a time.`;
@@ -40,7 +44,7 @@ const nav = [
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content={`width=device-width, initial-scale=1${app ? ', interactive-widget=resizes-content' : ''}`} />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
@@ -102,13 +106,17 @@ const nav = [
 
       <main><slot /></main>
 
-      <footer class="foot">
-        <div class="column">
-          <p class="type-label">
-            MIT licence · Started as a Lab experiment on <a href={LAB} target="_blank" rel="noopener">elchdl</a>
-          </p>
-        </div>
-      </footer>
+      {
+        !app && (
+          <footer class="foot">
+            <div class="column">
+              <p class="type-label">
+                MIT licence · Started as a Lab experiment on <a href={LAB} target="_blank" rel="noopener">elchdl</a>
+              </p>
+            </div>
+          </footer>
+        )
+      }
     </div>
 
     <script>

@@ -4,6 +4,28 @@
 import { defineConfig } from 'astro/config';
 import { satteri } from '@astrojs/markdown-satteri';
 import focusReader from '../astro/index.ts';
+import { readPage } from './server/read-page.ts';
+
+/**
+ * The playground's "read a link" while developing: the function Netlify runs in production
+ * (netlify/functions/read.mts), served by Vite at the same address.
+ */
+const readApi = {
+  name: 'read-api',
+  configureServer: (server) => void server.middlewares.use('/api/read', serveRead),
+  configurePreviewServer: (server) => void server.middlewares.use('/api/read', serveRead),
+};
+async function serveRead(req, res) {
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(req.headers)) if (typeof value === 'string') headers.set(name, value);
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : Buffer.concat(chunks);
+  const response = await readPage(new Request(new URL(req.originalUrl ?? req.url, `http://${req.headers.host}`), { method: req.method, headers, body }));
+  res.statusCode = response.status;
+  response.headers.forEach((value, name) => res.setHeader(name, value));
+  res.end(Buffer.from(await response.arrayBuffer()));
+}
 
 /**
  * Links to other sites open in a new tab, in the documentation's Markdown as in the pages (where the templates
@@ -53,6 +75,7 @@ export default defineConfig({
     shikiConfig: { theme: 'css-variables' },
   },
   vite: {
+    plugins: [readApi],
     // the package's sources are beside the site, outside its root
     server: { fs: { allow: ['..'] } },
   },
